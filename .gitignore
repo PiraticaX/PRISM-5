@@ -1,0 +1,23 @@
+# runtime state and build outputs
+var/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+*.egg-info/
+.venv/
+venv/
+# secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+**/keystore/
+credentials*.json
+*_creds.json
+# release archive is a build product
+PRISM-LAB_V1.0_FULL_SOURCE.zip
