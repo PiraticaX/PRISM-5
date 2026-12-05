@@ -42,3 +42,6 @@ catalogue category names, Terraform not executed, ephemeral keystore when no key
 ### Upgrade notes
 
 Fresh installation only (schema revision `0001_initial`).
+Every copy of the release folder shares the Docker volumes of the compose project `prism-lab`. When
+installing a second copy on the same machine, reuse the first copy's `.env`; `scripts/make_env.sh` refuses to
+generate new secrets while the database volume exists (see the Administrator Manual, "Local installation").

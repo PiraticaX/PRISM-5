@@ -45,6 +45,7 @@ cd ../backend && uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 Open <http://localhost:8000>. The startup screen runs 11 real preflight checks; then sign in with an
 account from step 2. With Docker instead: `scripts/make_env.sh && docker compose up -d --build`.
+If an earlier copy was already installed with Docker, reuse its `.env` (see the Administrator Manual, "Local installation").
 
 ## Instruction index
 

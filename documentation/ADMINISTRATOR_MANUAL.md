@@ -26,6 +26,14 @@ Docker alternative: `scripts/make_env.sh` (writes `.env` with random secrets, mo
 `docker compose up -d --build`; administrative commands run as
 `docker compose run --rm app <command>`.
 
+Every copy of the release folder uses the same compose project name (`prism-lab`), so all copies share
+the Docker volumes `prism-lab_pgdata` and `prism-lab_storage`. PostgreSQL keeps the password it was first
+initialised with, and sealed keys need the original `PRISM_KEYSTORE_KEY`. A second extracted copy with a
+newly generated `.env` therefore fails with `password authentication failed for user "prism"`.
+`scripts/make_env.sh` refuses to generate new secrets when `prism-lab_pgdata` already exists. In that case,
+either copy the earlier install's `.env` into the new folder to keep the data, or run `docker compose down -v`
+(this **permanently deletes** the database and recordings) and then `scripts/make_env.sh --new-database`.
+
 ### Configuration (environment variables)
 
 | Variable | Default | Meaning |
