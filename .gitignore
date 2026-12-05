@@ -20,5 +20,5 @@ venv/
 credentials*.json
 *_creds.json
 # release archive is a build product
-PRISM-LAB_V1.0_FULL_SOURCE.zip
+PRISM-LAB_V*_FULL_SOURCE.zip
 synthetic-data/output/

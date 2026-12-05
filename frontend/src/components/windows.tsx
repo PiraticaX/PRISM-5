@@ -64,7 +64,7 @@ export function NavigationView({ frame }: { frame: any }) {
 function TerrainProfile({ ta }: { ta: any }) {
   const pts = ta.projection?.points ?? [];
   if (!pts.length) return <Empty>No projection: ground speed, track or vertical speed unavailable.</Empty>;
-  const W = 600, H = 200, L = 50, B = 22, T = 8, R = 10;
+  const W = 600, H = 200, L = 56, B = 22, T = 10, R = 14;
   const all = pts.flatMap((p: any) => [p.altitude_m + p.band_m, p.altitude_m - p.band_m, p.terrain_m ?? p.altitude_m]).concat([ta.altitude_m, ta.terrain_conservative_m]);
   const lo = Math.min(...all) - 50, hi = Math.max(...all) + 50;
   const X = (t: number) => L + ((W - L - R) * t) / 60, Y = (v: number) => T + ((H - T - B) * (hi - v)) / (hi - lo);
@@ -73,7 +73,7 @@ function TerrainProfile({ ta }: { ta: any }) {
   const band = `${line("altitude_m", 1)} ${[...pts].reverse().map((p: any) => `L${X(p.t_s)},${Y(p.altitude_m - p.band_m)}`).join(" ")} L${X(0)},${Y(ta.altitude_m)} Z`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", maxWidth: 760 }} role="img" aria-label="Terrain clearance projection">
-      {[lo, (lo + hi) / 2, hi].map((v) => <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="var(--border)" /><text x={L - 4} y={Y(v) + 4} textAnchor="end" fontSize="10" fill="var(--muted)">{v.toFixed(0)}</text></g>)}
+      {[lo, (lo + hi) / 2, hi].map((v) => <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="var(--border)" /><text x={L - 8} y={Y(v) + 3} textAnchor="end" fontSize="10" fill="var(--muted)">{v.toFixed(0)}</text></g>)}
       {[0, 15, 30, 45, 60].map((t) => <text key={t} x={X(t)} y={H - 6} textAnchor="middle" fontSize="10" fill="var(--muted)">+{t}s</text>)}
       <path d={band} fill="var(--series-1)" opacity={0.15} />
       <path d={line("altitude_m")} stroke="var(--series-1)" strokeWidth={2} fill="none" />

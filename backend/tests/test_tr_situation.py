@@ -183,7 +183,7 @@ def test_latency_summary_is_measured_with_budget_label(highland):
 
 
 # ---------------------------------------------------------------- API level: TR-07/16, TR-10/11, scenario validation
-@pytest.mark.vv("TR-16")
+@pytest.mark.vv("TR-16", "TR-10")
 def test_pilot_frame_has_situation_products_but_no_truth(users):
     ctl, pil = users["controller"], users["pilot"]
     eid = run_experiment(ctl, "SCN-TERRAIN-01-R1", ticks=40, title="pytest situation")

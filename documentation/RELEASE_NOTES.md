@@ -1,5 +1,48 @@
 # Release Notes
 
+## PRISM-LAB 1.1.0 — 2026-12-05 — terrain and resilience expansion
+
+Extends 1.0.0 in place (brief: `PRISM-LAB_SAFE_TERRAIN_AND_RESILIENCE_SIMULATOR_BRIEF.md`). All terrain, weather,
+traffic and data are **fictional, procedural and synthetic**. Details: `TERRAIN_RESILIENCE_EXPANSION.md`.
+
+### Added
+
+* **Fictional terrain worlds** (FT-HIGHLANDS-02, FT-COASTAL-PLATEAU-01, FT-RIVERINE-01): seeded, revisioned,
+  hashed tile manifests, L0/L1/L2 render quality, conservative safe-clearance envelope.
+* **Deterministic weather** with moving cells, fog/haze, orographic cloud, declared sensor impacts and a forecast
+  product; pilot sees observations, controller sees the configured reference.
+* **Ten synthetic dataset families** on the existing generate / validate / approve / export contract.
+* **Generic sensors and navigation**: GNSS/INS estimator with innovation gating and INS coasting, radio altimeter
+  with range applicability, neutral civil traffic sensing, RF link quality, ground weather relay.
+* **Timing and latency**: per-stage stamps from capture to client render, client timing reports, clock-offset
+  estimate, p50/p95/p99 per stage against a 40 ms laboratory budget (a budget, not a claim).
+* **Twelve detachable pilot windows**: PFD, 3-D environment, MFD, navigation, terrain awareness, neutral traffic,
+  weather, aircraft systems (with health trends), data link, notices, advisories & options, timing & latency.
+* **Scenario Safety Controller** (controller only): 10 catalogued, bounded, finite-duration laboratory conditions,
+  with preview, audit, idempotent apply, clear and automatic post-condition checks (OBSERVED / NOT_OBSERVED).
+* **Situation advisories** in nine categories with evidence class, assumptions, labelled projection, independent
+  check and human-reviewed safety options (CONSIDERED / NOT_APPLICABLE / DEFERRED; no execute action). Receipt
+  extensions are hashed; option reviews are stored outside the hashed body.
+* **Workbenches**: covariance-intersection and conservative-fallback fusion, time-alignment check and clock-skew
+  input; route clearance review over fictional terrain (CLEAR / REVIEW / CAUTION).
+
+### Changed
+
+* Database migration `0003_advisory_extensions` (adds `extensions` and `option_reviews` to decision receipts).
+* Advisory engine and checker 1.1.0; fusion methods 1.1.0.
+* Audit `resource_id` is truncated to 64 characters (fixes failed audit inserts for long URLs).
+* Top bar no longer overlaps its status chips at 1366–1700 px widths.
+
+### Safety boundary
+
+No combat, targeting, weapons, attack, interception, fire control, adversaries, swarms, tactical optimisation or
+real-world locations. Enforced by an automated scan (`test_tr_scope_guardrails.py`). Not certified, not
+approved, not for operational use.
+
+### Verification
+
+See `TEST_REPORT.md` (Release 1.1 section) and `REQUIREMENTS_TRACEABILITY.md` (Release 1.1 section).
+
 ## PRISM-LAB 1.0.0 — 2026-12-05
 
 First complete release of the QIRIS PRISM-LAB laboratory platform.

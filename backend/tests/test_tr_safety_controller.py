@@ -51,7 +51,7 @@ def test_preview_rejects_out_of_bounds_and_unknown(users, run):
     assert users["pilot"].post(f"/api/experiments/{run}/safety-controller/apply", json={"kind": "GNSS_OUTAGE"}).status_code == 403
 
 
-@pytest.mark.vv("TR-17")
+@pytest.mark.vv("TR-17", "TR-23", "TR-28")
 def test_apply_post_conditions_observed_clear_and_audit(users, run):
     ctl = users["controller"]
     applied = {}
@@ -85,7 +85,7 @@ def test_apply_post_conditions_observed_clear_and_audit(users, run):
     assert "safety_condition.rejected" in actions
 
 
-@pytest.mark.vv("TR-18")
+@pytest.mark.vv("TR-18", "TR-23")
 def test_situation_advisories_options_review_and_receipt_integrity(users, run):
     ctl, pil = users["controller"], users["pilot"]
     assert len(CATEGORIES) == 9
@@ -116,3 +116,20 @@ def test_situation_advisories_options_review_and_receipt_integrity(users, run):
     assert rec["option_reviews"][0]["decision"] == "CONSIDERED"
     ev = users["reviewer"].get("/api/audit/events", params={"experiment_id": run, "limit": 500}).json()
     assert "advisory.option_reviewed" in [e["action"] for e in (ev["events"] if isinstance(ev, dict) else ev)]
+
+
+@pytest.mark.vv("TR-22", "TR-16")
+def test_recorded_terrain_run_replays_new_products_role_filtered(users):
+    ctl, pil = users["controller"], users["pilot"]
+    eid = run_experiment(ctl, "SCN-TERRAIN-01-R1", ticks=40, title="pytest replay release 1.1")
+    assert ctl.post(f"/api/experiments/{eid}/safety-controller/apply", json={"kind": "NOTICE_FEED_OUTAGE", "params": {"duration_s": 60}}).status_code == 200
+    step(ctl, eid, 60)
+    assert stop_and_wait(ctl, eid) == "COMPLETED"
+    fc = ctl.get(f"/api/experiments/{eid}/replay/frames", params={"t": 8.0}).json()["frames"][0]
+    fp = pil.get(f"/api/experiments/{eid}/replay/frames", params={"t": 8.0}).json()["frames"][0]
+    for k in ("navigation", "terrain_awareness", "weather", "traffic", "notices", "health_trends", "timing"):
+        assert k in fp and k in fc, k
+    assert fp["replay"] is True and fp["notices"]["status"] == "UNAVAILABLE"       # the recorded effect replays
+    assert fc["controller"]["safety_conditions"]["active"][0]["kind"] == "NOTICE_FEED_OUTAGE"
+    raw = json.dumps(fp)
+    assert "controller" not in fp and "safety_conditions" not in raw and "NOTICE_FEED_OUTAGE" not in raw

@@ -150,6 +150,8 @@ details > summary { cursor: pointer; color: var(--text-2); margin: 6px 0; }
 .topbar { overflow-x: auto; overflow-y: hidden; }
 .topbar .title span { max-width: none; }
 .topbar .title span, .topbar .title b { white-space: nowrap; }
+.topbar > *:not(.spacer) { flex-shrink: 0; }
+.topbar .btn, .topbar .tb-item { white-space: nowrap; }
 @media (max-width: 1840px) { .topbar .title span { display: none; } }
-@media (max-width: 1500px) { .tb-item.opt { display: none; } }
+@media (max-width: 1700px) { .tb-item.opt { display: none; } .topbar { gap: 8px; } .topbar select { max-width: 190px; } }
 .topbar button, .topbar .tb-item { white-space: nowrap; }

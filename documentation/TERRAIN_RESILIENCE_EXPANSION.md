@@ -94,3 +94,195 @@ Each requirement's implementation, API, test, evidence and completion status are
 | TR-27 | Workbench extensions: QIO measured memory, model registry rollback, evidence-only validation centre | 8 (research) |
 | TR-28 | Idempotency keys on new state-changing calls | 11 |
 | TR-29 | Container deployment re-verified | 13 E |
+
+## Phase 4 report — pilot windows, Scenario Safety Controller, situation advisories
+
+**Files changed (backend):**
+
+- `simulation/safety_controller.py` (new);
+- `simulation/situation_advisories.py` (new);
+- `simulation/advisories.py`;
+- `simulation/runtime.py`;
+- `routers/experiments.py`;
+- `routers/ecop.py` (receipt hash covers `extensions`);
+- `services/experiments.py`;
+- `models.py`;
+- `migrations/versions/0003_advisory_extensions.py` (new);
+- `audit.py`;
+- `seed.py`;
+- `services/startup.py`.
+
+**Files changed (frontend):**
+
+- `components/windows.tsx` (new);
+- `pages/SafetyController.tsx` (new);
+- `App.tsx`;
+- `components/Shell.tsx`;
+- `components/ui.tsx`;
+- `pages/Cockpit.tsx`;
+- `hooks/useStream.ts`;
+- `instruments/Environment3D.tsx`;
+- `styles/app.css`.
+
+**Features**
+
+*Pilot windows*
+
+- Twelve detachable pilot windows, each with a common status bar (run, link, simulation time, frame age, state, rate, latency budget): PFD, 3-D environment, MFD, navigation, terrain awareness, neutral traffic, weather, aircraft systems, data link, notices, advisories & options, timing & latency.
+- The MFD gains the NAV, TERRAIN, TRAFFIC, WEATHER, LINK, NOTICES and TIMING tabs.
+- The 3-D environment loads world tiles at L0/L1/L2 and shows the measured fps/p95.
+
+*Scenario Safety Controller (controller only, `truth.view`)*
+
+- Ten catalogued conditions:
+  - GNSS degradation;
+  - GNSS outage;
+  - RF link degradation;
+  - weather-relay outage;
+  - notice-feed outage;
+  - terrain tile unavailable;
+  - transponder off;
+  - traffic density;
+  - weather cell;
+  - synthetic subsystem condition.
+- Every parameter is bounded and every condition has a finite duration.
+- Before anything is applied, a preview validates the input and never repairs it.
+- Apply is audited and idempotent, and is allowed only while RUNNING or PAUSED.
+- Clear works for one condition or all of them; conditions also clear automatically when their duration ends.
+- Each condition has post-condition checks on pilot-visible products. These report OBSERVED, or NOT_OBSERVED after 30 s.
+- At most 8 conditions can be active at once.
+- The pilot sees only the effects, never the stimulus.
+
+*Situation advisories*
+
+- Nine categories:
+  - data quality;
+  - security;
+  - subsystem health;
+  - terrain clearance;
+  - navigation integrity;
+  - traffic awareness;
+  - weather;
+  - communication link;
+  - timing performance.
+- Each advisory carries:
+  - an evidence class;
+  - assumptions;
+  - a labelled PREDICTION projection with an invalidation rule;
+  - an independent re-derivation (CONFIRMED / NOT_CONFIRMED / INSUFFICIENT_EVIDENCE).
+- Each advisory also offers fixed safety options. The pilot reviews them as CONSIDERED, NOT_APPLICABLE or DEFERRED. There is no execute action, no ranking and no percentage.
+- Receipt `extensions` are included in the SHA-384 integrity hash. Option reviews are stored and audited separately, so reviewing an option never breaks the receipt hash.
+
+*Health trends*
+
+- Health trends are a 60 s linear fit, labelled PREDICTION, with an estimated time to the nominal bound.
+
+**Tests and outcomes (executed 2026-12-05)**
+
+- `test_tr_safety_controller.py`: 5/5 PASS.
+- `release11.spec.ts`: 4/4 PASS.
+- Full backend suite: 119/119.
+- Full E2E suite: 28/28.
+- Headless smoke run:
+  - all 8 condition kinds exercised reached OBSERVED;
+  - all 6 new advisory categories fired with a CONFIRMED independent check.
+
+**Screenshots (`documentation/screenshots/`)**
+
+- `60-01` … `60-09`: the nine new windows;
+- `61-safety-controller-preview`;
+- `62-safety-controller-active`;
+- `63-advisory-option-review`.
+
+**Limitations:** KL-26, KL-27, KL-29, KL-37, KL-38.
+
+**Remaining work**
+
+- No screen-reader testing (KL-33).
+- Safety options are rule text and are not tailored to context.
+
+## Phase 5 report — workbenches
+
+**Files changed**
+
+- `research/fusion.py` (1.1.0);
+- `routers/research.py`;
+- `services/research_jobs.py`;
+- `routers/terrain.py` (`route-safety`);
+- `services/catalogue.py`;
+- `pages/Research.tsx`;
+- `tests/test_tr_workbench.py` (new);
+- `tests/test_vv_models.py` (rollback);
+- `frontend/scripts/measure_terrain_latency.mjs` (new);
+- `scripts/rtm_release11.py` (new).
+
+**Features**
+
+*Fusion workbench*
+
+- Two new methods:
+  - covariance intersection;
+  - conservative fallback, which uses the more conservative input and states why.
+- A time-alignment check: cross-correlation of detrended levels, giving PASS / FAIL / UNKNOWN.
+- A clock-skew input (−50…50 samples).
+- Inverse-variance weighting, mean and Kalman return NO_RESULT instead of a number when the inputs are misaligned.
+- Every result records `branch_used` and `branch_reason`.
+
+*Route safety*
+
+- Route clearance review over the fictional terrain worlds.
+- Per leg it reports:
+  - the lowest conservative clearance, widened by position uncertainty;
+  - the fictional restricted and high-terrain areas crossed;
+  - an assessment of CLEAR, REVIEW or CAUTION, with limitations.
+
+*Other workbench extensions*
+
+- Sensor Catalogue entries NV-01/02/05/06/07 updated to the release 1.1 synthetic sources.
+- QIO runs report measured peak memory.
+- Model rollback is governed and audited.
+
+**Tests and outcomes (executed)**
+
+- `test_tr_workbench.py`: 6/6 PASS. The fusion API test generates its own dataset, so it no longer skips.
+- Model rollback test: PASS.
+- E2E route clearance: PASS (CAUTION at 1500 m).
+- Latency under a defined load:
+  - end-to-end p95 31.5 ms, WITHIN the 40 ms laboratory budget;
+  - one host, four clients (KL-35).
+- Container `prism-lab:1.1.0` built and run against a fresh database:
+  - migrations to `0003`;
+  - preflight PASS;
+  - version 1.1.0.
+
+**Screenshots:** `64-route-safety-caution`.
+
+**Limitations:** KL-28 (scalar CI degenerate), KL-35, KL-36.
+
+**Remaining work**
+
+- Compose stack and offline bundle were not re-run for 1.1.
+- AWS was not run (KL-30).
+
+## Safety confirmation (phases 4 and 5)
+
+Phases 4 and 5 add no combat capability. Specifically, they add none of the following:
+
+- targeting or tracking for engagement;
+- weapons or interception;
+- fire control;
+- adversaries or swarms;
+- tactical route optimisation;
+- real-world locations.
+
+The traffic shown is neutral civil traffic, used only for awareness.
+
+Safety options are pilot-reviewed text. They never command the aircraft and never concern other aircraft.
+
+Route review uses only:
+
+- fictional terrain;
+- fictional area notices;
+- position uncertainty.
+
+The automated prohibited-concept scan (TR-24) passed on the final code.

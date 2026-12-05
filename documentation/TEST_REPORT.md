@@ -1,19 +1,22 @@
 # Test Report
 
-Release PRISM-LAB 1.0.0. Every result below comes from an actual execution recorded in `reports/`;
+Release PRISM-LAB 1.1.0 (terrain and resilience expansion; 1.0.0 results below are superseded by the 1.1.0 rerun). Every result below comes from an actual execution recorded in `reports/`;
 nothing is marked PASS unless it ran. Items that could not run are marked **NOT RUN** with the reason.
 
 ## Summary
 
 | Suite | Executed | Passed | Failed | Not run | Output |
 |---|---|---|---|---|---|
-| Backend verification & validation (pytest, real PostgreSQL 16) | 73 | 73 | 0 | 0 | `reports/backend-junit.xml`, `reports/vv_results.json` |
-| Frontend end-to-end (Playwright 1.63, Chromium, against the real running server) | 24 | 24 | 0 | 0 | `reports/e2e-junit.xml`, `reports/e2e-results.json` |
+| Backend verification & validation (pytest, real PostgreSQL 16) | 119 | 119 | 0 | 0 | `reports/backend-junit.xml`, `reports/vv_results.json` |
+| Frontend end-to-end (Playwright 1.63, Chromium, against the real running server) | 28 | 28 | 0 | 0 | `reports/e2e-junit.xml`, `reports/e2e-results.json` |
 | PQC laboratory suite (in-application) | 27 | 27 | 0 | 0 | `crypto_test_runs` table; PRISM-SHIELD |
 | Deployment and tooling checks | 10 | 10 | 0 | 3 | `reports/deployment-tests.md` |
 | Performance and resolution measurement | executed | — | — | — | `reports/performance.json` |
+| Release 1.1 latency under defined load (TR-26) | executed | — | — | — | `reports/latency_release11.json` |
+| Release 1.1 container re-verification (TR-29) | executed | 1 | 0 | 0 | this report, Release 1.1 section |
 
 **VV-001 … VV-025: 25 of 25 cases PASS** (at least one executed test each; none NOT RUN).
+**TR-01 … TR-29 (release 1.1): 29 of 29 PASS** — 25 by executed backend tests, plus E2E (TR-15, TR-25), a recorded measurement (TR-26) and an executed container check (TR-29). See the Release 1.1 section.
 
 ## How to run
 
@@ -223,6 +226,60 @@ Measured 2026-12-05T02:43:30.873Z on 4 CPU (Intel(R) Xeon(R) Processor @ 2.10GHz
 | Horizontal overflow at 1920×1080, 2560×1440, 3840×2160, 3440×1440 (ultrawide), 1600×1000 | 0 of 25 page/viewport combinations |
 
 These are laboratory measurements on one host; they are not real-time guarantees.
+## Release 1.1 — terrain and resilience expansion (executed 2026-12-05)
+
+Environment: Python 3.13, PostgreSQL 16, Node 22, Playwright Chromium, 4-CPU build container. Backend 119/119 in
+101 s (`reports/backend-junit.xml`); E2E 28/28 in 121 s (`reports/e2e-results.json`). Per-requirement evidence is
+in `REQUIREMENTS_TRACEABILITY.md`, "Release 1.1".
+
+| New test file | Tests | Result | Covers |
+|---|---|---|---|
+| `backend/tests/test_tr_world.py` | terrain regeneration ×3, legacy terrains, biomes, safe-clearance envelope, tile manifests, LOD budgets, revisions, weather ×2, families, dataset contract ×10 | PASS | TR-01…09 |
+| `backend/tests/test_tr_situation.py` | navigation consistency, GNSS withheld / INS coast, radio altimeter, INS drift bound, live fusion, terrain projection, traffic, latency, frame isolation + timing endpoints, weather view, scenario validation, health trends | PASS | TR-06, 07, 10–13, 16, 19–21 |
+| `backend/tests/test_tr_safety_controller.py` | catalogue bounds and restriction, preview rejection, apply / idempotency / post-conditions / clear / audit, advisory options review + receipt integrity, role-filtered replay | PASS (5/5) | TR-16, 17, 18, 22, 23, 28 |
+| `backend/tests/test_tr_workbench.py` | CI and conservative fallback, time alignment, fusion API with clock skew (generates its own LAB-TEMP-PAIR dataset), route safety, catalogue entries, QIO measured memory | PASS (6/6) | TR-14, 20, 27 |
+| `backend/tests/test_tr_scope_guardrails.py` | prohibited-concept scan of code, fixtures, labels and docs; scanner self-test | PASS | TR-24 |
+| `backend/tests/test_vv_models.py` (extended) | governed rollback re-activates an approved version, audited `model.rollback` | PASS | TR-27 |
+| `frontend/e2e/release11.spec.ts` | 9 new pilot windows (live status bar, accessible names, text+glyph statuses, no controller data, Safety Controller route refused for pilot); controller preview / apply / OBSERVED / out-of-bounds REJECTED; pilot option review (no execute action); route clearance CAUTION | PASS (4/4) | TR-15, 16, 17, 18, 20, 25 |
+
+### Latency under defined load (TR-26)
+
+Load: one SCN-TERRAIN-01 run at 10 Hz with recording; one browser with the cockpit and three detached pilot windows
+(4 clients posting timing reports); 30 s after a 5 s warm-up; server and browser on one host. Measured p95:
+
+| Stage | p95 (ms) |
+|---|---|
+| capture → ingest | 3.8 |
+| ingest → validated | 0.07 |
+| validated → fusion | 1.6 |
+| fusion → send | 8.5 |
+| total server | 10.1 |
+| transport (client-measured) | 30.7 |
+| render (client-measured) | 3.0 |
+| **end-to-end** | **31.5 — WITHIN the 40 ms laboratory budget** (a budget, not a claim) |
+
+Pilot snapshot API: p50 14.1 ms, p95 30.2 ms, max 297 ms (n = 112). Limitations: KL-35.
+
+### Container re-verification (TR-29)
+
+`docker build` of `deployment/docker/Dockerfile` → `prism-lab:1.1.0` (919 MB). Run against a fresh PostgreSQL
+database: migrations `0001 → 0002 → 0003` applied, preflight PASS, `/api/system/version` 1.1.0, safety-controller
+catalogue 200 for controller and 403 for pilot, route safety 200 (CAUTION at 1500 m). Compose stack, offline bundle
+and AWS were not re-run for 1.1 (KL-36, KL-30).
+
+### Defects found and fixed in release 1.1 testing
+
+| Defect | Fix |
+|---|---|
+| Guardrail scan flagged the safety-controller docstring | Reworded as an explicit exclusion statement |
+| Receipt integrity mismatch after option reviews | `extensions` hashed; option reviews stored outside the hashed body |
+| Audit insert failed for URLs longer than 64 characters (pre-existing) | `resource_id` truncated to 64 characters |
+| Time-alignment lag detection unreliable with first differences | Cross-correlation of detrended levels, signal threshold 0.5 |
+| Navigation estimate over-confident | GNSS time alignment, each fix fused once, INS noise 2σ² |
+| Fusion API test skipped when no dataset existed | Test now generates its own LAB-TEMP-PAIR dataset |
+| Independent-check detail printed unrounded floats | Rounded to stated precision |
+| Top bar status chips overlapped at 1600 px | Items no longer shrink; wall clock hidden below 1700 px |
+
 ## NOT RUN — with reasons
 
 | Item | Reason |

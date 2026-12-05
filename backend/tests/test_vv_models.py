@@ -30,7 +30,7 @@ def test_unapproved_model_activation_blocked(users, candidate):
     assert all(not v["is_active"] for m in reg["models"] for v in m["versions"])
 
 
-@pytest.mark.vv("VV-013")
+@pytest.mark.vv("VV-013", "TR-27")
 def test_evaluation_linked_to_exact_version_and_governed_activation(users, candidate):
     eng, rev = users["engineer"], users["reviewer"]
     mv, tr, ev = candidate
@@ -63,4 +63,11 @@ def test_evaluation_linked_to_exact_version_and_governed_activation(users, candi
     snap = users["controller"].get(f"/api/experiments/{eid}/snapshot").json()
     assert snap["health_model"]["version"] and snap["health_model"]["data_type"] == "PREDICTED"
     stop_and_wait(users["controller"], eid)
+    assert eng.post("/api/models/deactivate").status_code == 200
+    # TR-27: governed rollback re-activates the approved version and is recorded as a rollback
+    rb = eng.post(f"/api/models/versions/{mv['id']}/activate", json={"rollback": True})
+    assert rb.status_code == 200 and rb.json()["is_active"] is True
+    assert rb.json()["deployment_history"][-1]["event"] == "rollback-activated"
+    ev = users["reviewer"].get("/api/audit/events", params={"limit": 500}).json()
+    assert any(e["action"] == "model.rollback" and e["resource_id"] == mv["id"] for e in (ev["events"] if isinstance(ev, dict) else ev))
     assert eng.post("/api/models/deactivate").status_code == 200

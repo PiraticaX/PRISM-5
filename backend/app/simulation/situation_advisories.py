@@ -241,9 +241,9 @@ def independent_check(d: Draft) -> tuple[str, str]:
         snr = next((e["value"] for e in d.evidence if e.get("source_id") == "RF-1.SNR"), None)
         lat = next((e["value"] for e in d.evidence if e.get("source_id") == "RF-1.LAT"), None)
         ok = (snr is not None and snr < 10.0) or (lat is not None and lat > 250.0)
-        return ("CONFIRMED" if ok else "NOT_CONFIRMED"), f"SNR {snr} dB, latency {lat} ms"
+        return ("CONFIRMED" if ok else "NOT_CONFIRMED"), f"SNR {'n/a' if snr is None else f'{snr:.1f}'} dB, latency {'n/a' if lat is None else f'{lat:.0f}'} ms"
     if t == "LATENCY_BUDGET_EXCEEDED":
-        return ("CONFIRMED" if p["p95"] > 40.0 else "NOT_CONFIRMED"), f"p95 {p['p95']} ms over {p['n']} frames"
+        return ("CONFIRMED" if p["p95"] > 40.0 else "NOT_CONFIRMED"), f"p95 {p['p95']:.1f} ms over {p['n']} frames"
     if t in ("TERRAIN_DATA_UNAVAILABLE", "FORECAST_UNAVAILABLE", "GNSS_UNAVAILABLE", "POSITION_UNAVAILABLE"):
         st = p.get("status", "UNAVAILABLE")
         return ("CONFIRMED" if st == "UNAVAILABLE" or t in ("GNSS_UNAVAILABLE", "POSITION_UNAVAILABLE") and d.missing else "NOT_CONFIRMED"), \
@@ -255,5 +255,5 @@ def independent_check(d: Draft) -> tuple[str, str]:
             ok = -15.0 <= v["ENV.OAT"] <= 2.0 and moist
             return ("CONFIRMED" if ok else "NOT_CONFIRMED"), f"OAT {v['ENV.OAT']:.1f} C, moisture {'yes' if moist else 'no'}"
     if t == "TURBULENCE_INDEX":
-        return ("CONFIRMED" if p["value"] >= 0.15 else "NOT_CONFIRMED"), f"NZ std {p['value']} g vs 0.15 g"
+        return ("CONFIRMED" if p["value"] >= 0.15 else "NOT_CONFIRMED"), f"NZ std {p['value']:.3f} g vs 0.15 g"
     return "INSUFFICIENT_EVIDENCE", "evidence insufficient for an independent re-derivation"

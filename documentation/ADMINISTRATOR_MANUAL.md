@@ -12,7 +12,7 @@
 ## Local installation
 
 ```bash
-git clone <repository> prism-lab && cd prism-lab        # or unzip PRISM-LAB_V1.0_FULL_SOURCE.zip
+git clone <repository> prism-lab && cd prism-lab        # or unzip PRISM-LAB_V1.1_FULL_SOURCE.zip
 sudo -u postgres psql -c "CREATE ROLE prism LOGIN PASSWORD '<local password>'" -c "CREATE DATABASE prism OWNER prism"
 export PRISM_DATABASE_URL=postgresql+psycopg://prism:<local password>@localhost:5432/prism
 export PRISM_KEYSTORE_KEY=<32 random bytes, base64>     # python3 -c 'import secrets,base64;print(base64.b64encode(secrets.token_bytes(32)).decode())'

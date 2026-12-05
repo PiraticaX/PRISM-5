@@ -1,7 +1,7 @@
 # API Documentation
 
 The complete operation list with the permission enforced by each endpoint is generated from the
-code: **[API_REFERENCE_GENERATED.md](API_REFERENCE_GENERATED.md)** (136 HTTP operations + 1
+code: **[API_REFERENCE_GENERATED.md](API_REFERENCE_GENERATED.md)** (158 HTTP operations + 1
 WebSocket; regenerate with `python scripts/gen_reference_docs.py`). A running server also serves
 the OpenAPI schema at `/api/openapi.json` and an interactive explorer at `/api/docs`.
 
@@ -84,3 +84,30 @@ curl -s -X POST localhost:8000/api/experiments/$EID/faults -H "$H" -H 'content-t
   -d '{"case_id":"FT-AVAIL-01","target":"ADC-2.IAS","intensity_pct":100,"duration_s":10}'
 curl -s -X POST localhost:8000/api/experiments/$EID/commands/stop -H "$H"
 ```
+
+## Release 1.1 endpoints (terrain and resilience expansion)
+
+All of these are listed with their enforced permission in `API_REFERENCE_GENERATED.md`. State-changing calls are
+audited and accept `Idempotency-Key`.
+
+| Method and path | Permission | Purpose |
+|---|---|---|
+| `GET /api/terrain/biomes`, `GET /api/terrain/worlds`, `GET /api/terrain/worlds/{wid}` | `cockpit.view` or `scenario.view` | Fictional procedural worlds, their revisions and manifests |
+| `POST /api/terrain/worlds` (`terrain.edit`), `POST /api/terrain/worlds/{wid}/reproducibility` (`validation.run`) | as stated | Register a world revision; regenerate and compare hashes |
+| `GET /api/terrain/worlds/{wid}/elevation\|classes\|trees\|layers?lod=L0\|L1\|L2` | `cockpit.view` or `scenario.view` | Render data at a stated quality level |
+| `GET /api/terrain/worlds/{wid}/tiles/{tid}[/{layer}]`, `GET .../profile` | `cockpit.view` or `scenario.view` | Tile manifests (SHA-384, measured sizes) and elevation profiles |
+| `POST /api/terrain/worlds/{wid}/route-safety` | `cockpit.view` or `scenario.view` | Per-leg conservative clearance, fictional restricted / high-terrain areas crossed; CLEAR / REVIEW / CAUTION with limitations. Body: `waypoints` (2–20 of `{x_m, y_m}`), `altitude_m` (100–12000), `position_sigma_m`, `sim_time_s` |
+| `GET /api/system/time` | none (public; returns only the server clock) | Server wall clock, used by clients to estimate their clock offset |
+| `POST /api/experiments/{eid}/timing` | `cockpit.view` or `experiment.view` | Client timing report (transport, render, end-to-end, offset, RTT); negative values are discarded with a skew warning |
+| `GET /api/experiments/{eid}/latency` | `cockpit.view` or `experiment.view` | Measured per-stage p50/p95/p99 against the 40 ms laboratory budget (a budget, not a claim) |
+| `GET /api/experiments/safety-controller/catalogue` | `truth.view` | The 10 bounded condition kinds with parameter bounds, windows affected and post-conditions |
+| `GET /api/experiments/{eid}/safety-controller` | `truth.view` | Active conditions with post-condition status, and history |
+| `POST /api/experiments/{eid}/safety-controller/preview` | `truth.view` | Validate `{kind, params}` without applying; never repairs input |
+| `POST /api/experiments/{eid}/safety-controller/apply` | `truth.view` and `fault.inject` (or `fault.inject.test` in a test workspace) | Apply a condition while RUNNING or PAUSED; 422 `VALIDATION_FAILED` when out of bounds (audited `safety_condition.rejected`) |
+| `POST /api/experiments/{eid}/safety-controller/clear` | `truth.view` | Clear one (`condition_id`) or all active conditions |
+| `POST /api/experiments/{eid}/advisories/{rid}/options/{oid}/review` | `advisory.acknowledge` | Record `CONSIDERED`, `NOT_APPLICABLE` or `DEFERRED` with an optional note. There is no execute decision |
+
+Frame additions (role-filtered by the server): `navigation`, `terrain_awareness`, `traffic`, `weather`, `notices`,
+`health_trends`, `timing`; advisories carry `extensions` (evidence class, assumptions, projection, safety options,
+category label) and `option_reviews`. Pilot and visitor frames never contain `controller` (reference truth, weather
+reference, navigation error, safety-controller conditions).

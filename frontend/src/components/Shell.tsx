@@ -41,7 +41,7 @@ export const allowed = (n: NavItem, can: (p: string) => boolean) => {
 function Clock() {
   const [now, setNow] = useState(new Date());
   useEffect(() => { const iv = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(iv); }, []);
-  return <span className="tb-item" title="Wall clock (UTC)">WALL <b>{now.toISOString().slice(11, 19)}Z</b></span>;
+  return <span className="tb-item opt" title="Wall clock (UTC)">WALL <b>{now.toISOString().slice(11, 19)}Z</b></span>;
 }
 
 function Connection() {

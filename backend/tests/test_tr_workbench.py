@@ -95,3 +95,13 @@ def test_catalogue_release_1_1_entries(users):
         ids = {c["id"]: c for c in cat}
         if "MSDF-NV-05" in ids:
             assert ids["MSDF-NV-05"]["implementation_status"] == "Generic synthetic representation available"
+
+
+@pytest.mark.vv("TR-27")
+def test_qio_runs_report_measured_peak_memory():
+    from app.research import qio
+    inst = qio.gen_maxcut(10, seed=4)
+    r = qio.run_method("simulated-annealing", inst, seed=1, limit_s=2.0, params={})
+    assert r["peak_memory_kb"] > 0 and r["wall_time_ms"] > 0 and r["cpu_time_ms"] >= 0      # measured, not declared
+    r2 = qio.run_method("simulated-annealing", inst, seed=1, limit_s=2.0, params={})
+    assert r2["objective"] == r["objective"] and r2["solution"] == r["solution"]             # same seed, same result

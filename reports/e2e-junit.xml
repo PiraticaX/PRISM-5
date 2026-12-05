@@ -1,70 +1,70 @@
-<testsuites id="" name="" tests="24" failures="0" skipped="0" errors="0" time="98.415693">
-<testsuite name="a11y.spec.ts" timestamp="2026-12-05T05:08:21.086Z" hostname="" tests="4" failures="0" skipped="0" time="20.399" errors="0">
-<testcase name="VV-025 sign-in is fully keyboard operable" classname="a11y.spec.ts" time="0.467">
+<testsuites id="" name="" tests="28" failures="0" skipped="0" errors="0" time="121.259315">
+<testsuite name="a11y.spec.ts" timestamp="2026-12-05T10:40:51.663Z" hostname="" tests="4" failures="0" skipped="0" time="20.164" errors="0">
+<testcase name="VV-025 sign-in is fully keyboard operable" classname="a11y.spec.ts" time="0.364">
 </testcase>
-<testcase name="VV-025 every interactive control on every module has an accessible name; statuses carry text and glyph" classname="a11y.spec.ts" time="17.582">
+<testcase name="VV-025 every interactive control on every module has an accessible name; statuses carry text and glyph" classname="a11y.spec.ts" time="17.5">
 </testcase>
-<testcase name="VV-025 body and muted text meet WCAG AA contrast on the application surfaces" classname="a11y.spec.ts" time="0.8">
+<testcase name="VV-025 body and muted text meet WCAG AA contrast on the application surfaces" classname="a11y.spec.ts" time="0.748">
 </testcase>
-<testcase name="VV-025 disabled actions explain why they are disabled" classname="a11y.spec.ts" time="1.55">
-</testcase>
-</testsuite>
-<testsuite name="access.spec.ts" timestamp="2026-12-05T05:08:21.086Z" hostname="" tests="5" failures="0" skipped="0" time="6.669" errors="0">
-<testcase name="Access control › VV-001 startup preflight runs real checks before sign-in" classname="access.spec.ts" time="0.516">
-</testcase>
-<testcase name="Access control › VV-001 wrong password is rejected without revealing which field was wrong" classname="access.spec.ts" time="0.485">
-</testcase>
-<testcase name="Access control › VV-001 valid sign-in reaches the Command Centre; sign-out ends the session" classname="access.spec.ts" time="1.556">
-</testcase>
-<testcase name="Access control › VV-002 pilot: no controller navigation, guarded route, and no truth in the UI or API" classname="access.spec.ts" time="3.244">
-</testcase>
-<testcase name="Access control › VV-002 visitor cannot reach audit or administration" classname="access.spec.ts" time="0.868">
+<testcase name="VV-025 disabled actions explain why they are disabled" classname="a11y.spec.ts" time="1.552">
 </testcase>
 </testsuite>
-<testsuite name="modules.spec.ts" timestamp="2026-12-05T05:08:21.086Z" hostname="" tests="5" failures="0" skipped="0" time="28.848" errors="0">
-<testcase name="all 22 modules render for the engineer with no console errors, crashes, NaN or server errors" classname="modules.spec.ts" time="21.758">
+<testsuite name="access.spec.ts" timestamp="2026-12-05T10:40:51.663Z" hostname="" tests="5" failures="0" skipped="0" time="7.049" errors="0">
+<testcase name="Access control › VV-001 startup preflight runs real checks before sign-in" classname="access.spec.ts" time="0.558">
 </testcase>
-<testcase name="Fusion workbench run from the UI produces a stored, labelled result" classname="modules.spec.ts" time="0.831">
+<testcase name="Access control › VV-001 wrong password is rejected without revealing which field was wrong" classname="access.spec.ts" time="0.55">
 </testcase>
-<testcase name="VV-015 navigation and QIO comparisons render with classical baselines" classname="modules.spec.ts" time="2.334">
+<testcase name="Access control › VV-001 valid sign-in reaches the Command Centre; sign-out ends the session" classname="access.spec.ts" time="1.564">
 </testcase>
-<testcase name="Security: PRISM-SHIELD shows key metadata but never private key material" classname="modules.spec.ts" time="2.45">
+<testcase name="Access control › VV-002 pilot: no controller navigation, guarded route, and no truth in the UI or API" classname="access.spec.ts" time="3.166">
 </testcase>
-<testcase name="documentation module lists and renders the product documents" classname="modules.spec.ts" time="1.475">
+<testcase name="Access control › VV-002 visitor cannot reach audit or administration" classname="access.spec.ts" time="1.211">
 </testcase>
 </testsuite>
-<testsuite name="operations.spec.ts" timestamp="2026-12-05T05:08:21.086Z" hostname="" tests="7" failures="0" skipped="0" time="25.464" errors="0">
-<testcase name="VV-006 dual-console state: controller sees live instruments and reference truth for a running experiment" classname="operations.spec.ts" time="5.139">
+<testsuite name="modules.spec.ts" timestamp="2026-12-05T10:40:51.663Z" hostname="" tests="5" failures="0" skipped="0" time="30.737" errors="0">
+<testcase name="all 22 modules render for the engineer with no console errors, crashes, NaN or server errors" classname="modules.spec.ts" time="21.63">
+</testcase>
+<testcase name="Fusion workbench run from the UI produces a stored, labelled result" classname="modules.spec.ts" time="2.214">
+</testcase>
+<testcase name="VV-015 navigation and QIO comparisons render with classical baselines" classname="modules.spec.ts" time="2.842">
+</testcase>
+<testcase name="Security: PRISM-SHIELD shows key metadata but never private key material" classname="modules.spec.ts" time="2.521">
+</testcase>
+<testcase name="documentation module lists and renders the product documents" classname="modules.spec.ts" time="1.53">
+</testcase>
+</testsuite>
+<testsuite name="operations.spec.ts" timestamp="2026-12-05T10:40:51.663Z" hostname="" tests="7" failures="0" skipped="0" time="25.416" errors="0">
+<testcase name="VV-006 dual-console state: controller sees live instruments and reference truth for a running experiment" classname="operations.spec.ts" time="5.176">
 <properties>
 <property name="serial" value="">
 </property>
 </properties>
 </testcase>
-<testcase name="VV-009 fault injected from PRISM-CONTROL appears as a degraded / unavailable observation, never zero" classname="operations.spec.ts" time="2.755">
+<testcase name="VV-009 fault injected from PRISM-CONTROL appears as a degraded / unavailable observation, never zero" classname="operations.spec.ts" time="2.211">
 <properties>
 <property name="serial" value="">
 </property>
 </properties>
 </testcase>
-<testcase name="E-COP: pilot asks and receives typed statements from the deterministic engine" classname="operations.spec.ts" time="1.645">
+<testcase name="E-COP: pilot asks and receives typed statements from the deterministic engine" classname="operations.spec.ts" time="1.211">
 <properties>
 <property name="serial" value="">
 </property>
 </properties>
 </testcase>
-<testcase name="VV-006 detached PFD window opens bound to the same experiment" classname="operations.spec.ts" time="3.051">
+<testcase name="VV-006 detached PFD window opens bound to the same experiment" classname="operations.spec.ts" time="3.08">
 <properties>
 <property name="serial" value="">
 </property>
 </properties>
 </testcase>
-<testcase name="VV-019 recorded run replays: Play advances the replay position" classname="operations.spec.ts" time="8.379">
+<testcase name="VV-019 recorded run replays: Play advances the replay position" classname="operations.spec.ts" time="8.386">
 <properties>
 <property name="serial" value="">
 </property>
 </properties>
 </testcase>
-<testcase name="VV-016 VV-017 VV-023 exported evidence package verifies VALID; a modified copy is detected as INVALID" classname="operations.spec.ts" time="2.388">
+<testcase name="VV-016 VV-017 VV-023 exported evidence package verifies VALID; a modified copy is detected as INVALID" classname="operations.spec.ts" time="2.847">
 <properties>
 <property name="serial" value="">
 </property>
@@ -72,27 +72,37 @@
 <system-err>
 </system-err>
 </testcase>
-<testcase name="VV-018 reviewer verifies the audit hash chain from the UI" classname="operations.spec.ts" time="2.107">
+<testcase name="VV-018 reviewer verifies the audit hash chain from the UI" classname="operations.spec.ts" time="2.505">
 <properties>
 <property name="serial" value="">
 </property>
 </properties>
 </testcase>
 </testsuite>
-<testsuite name="simulation.spec.ts" timestamp="2026-12-05T05:08:21.086Z" hostname="" tests="3" failures="0" skipped="0" time="15.957" errors="0">
-<testcase name="flight commands from PRISM-CONTROL steer the simulated aircraft" classname="simulation.spec.ts" time="5.589">
+<testsuite name="release11.spec.ts" timestamp="2026-12-05T10:40:51.663Z" hostname="" tests="4" failures="0" skipped="0" time="20.561" errors="0">
+<testcase name="pilot opens every release-1.1 window with a live status bar and no controller data" classname="release11.spec.ts" time="14.457">
+</testcase>
+<testcase name="controller previews, applies and clears a bounded safety condition with observed post-conditions" classname="release11.spec.ts" time="2.662">
+</testcase>
+<testcase name="pilot reviews a safety option on a link-degraded advisory (no execute action exists)" classname="release11.spec.ts" time="1.578">
+</testcase>
+<testcase name="engineer checks route clearance over fictional terrain" classname="release11.spec.ts" time="1.864">
+</testcase>
+</testsuite>
+<testsuite name="simulation.spec.ts" timestamp="2026-12-05T10:40:51.663Z" hostname="" tests="3" failures="0" skipped="0" time="16.227" errors="0">
+<testcase name="flight commands from PRISM-CONTROL steer the simulated aircraft" classname="simulation.spec.ts" time="6.066">
 <properties>
 <property name="serial" value="">
 </property>
 </properties>
 </testcase>
-<testcase name="pilot can select autopilot targets in the cockpit; visitor cannot" classname="simulation.spec.ts" time="4.129">
+<testcase name="pilot can select autopilot targets in the cockpit; visitor cannot" classname="simulation.spec.ts" time="3.95">
 <properties>
 <property name="serial" value="">
 </property>
 </properties>
 </testcase>
-<testcase name="Data Inspector validates the run&apos;s synthetic sensor data and exports it" classname="simulation.spec.ts" time="6.239">
+<testcase name="Data Inspector validates the run&apos;s synthetic sensor data and exports it" classname="simulation.spec.ts" time="6.211">
 <properties>
 <property name="serial" value="">
 </property>
