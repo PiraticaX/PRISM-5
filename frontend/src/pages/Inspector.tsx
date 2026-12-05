@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LineChart } from "../components/charts";
+import { SensorDataPanel } from "../components/sensordata";
 import { useAuth } from "../auth/AuthContext";
 import { Empty, ErrorBox, Json, KV, PageHead, Panel, Table, Tabs, Tag } from "../components/ui";
 import { useLive } from "../hooks/LiveContext";
@@ -44,6 +45,7 @@ export function Inspector() {
         </Panel>
         <Panel title={oid ?? "Observation"}>{oid ? <><Tabs tabs={TABS} value={tab} onChange={setTab} /><div style={{ marginTop: 8 }}><Obs eid={eid} oid={oid} tab={tab} /></div></> : <Empty>Select an observation.</Empty>}</Panel>
       </div>}
+      {eid && <div style={{ marginTop: 12 }}><SensorDataPanel eid={eid} /></div>}
     </div>
   );
 }

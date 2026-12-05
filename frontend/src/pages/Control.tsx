@@ -3,7 +3,7 @@ import { api, ApiError, fmt } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { LineChart } from "../components/charts";
 import { ExpState, Lifecycle, NoRun } from "../components/exp";
-import { EventLog } from "../components/live";
+import { EventLog, FlightCommand } from "../components/live";
 import { DetachBtn } from "../components/Shell";
 import { Btn, Empty, ErrorBox, Field, KV, PageHead, Panel, Table, Tag } from "../components/ui";
 import { useLive } from "../hooks/LiveContext";
@@ -30,6 +30,8 @@ export function Control() {
             ["Recording", frame ? (frame.recording.enabled ? `ON · ${frame.recording.frames_written} frames` : "OFF") : "—"]]} />
           <Recording eid={eid} enabled={!!frame?.recording.enabled} status={status} />
           <Bookmark eid={eid} />
+          <div className="hr" />
+          <FlightCommand eid={eid} frame={frame} />
         </Panel>
         <TruthPanel frame={frame} />
         {can("truth.view") && <FaultPanel eid={eid} meta={meta.data} frame={frame} />}
@@ -80,7 +82,7 @@ function TruthPanel({ frame }: { frame: any }) {
     <Panel title="Observed vs reference truth (RESTRICTED)" actions={<Tag s="accent" label="CONTROLLER VIEW" />}>
       <Table rows={rows.map(([k, o, t]) => ({ id: k, k, o, t }))} cols={[{ k: "k", h: "Parameter" }, { k: "o", h: "Displayed (validated)", num: true, r: (r) => r.o?.value == null ? <Tag s="UNAVAILABLE" /> : <>{r.o.value.toFixed(2)} <Tag s={r.o.validity} /></> },
         { k: "t", h: "Reference truth", num: true, r: (r) => r.t.toFixed(2) }, { k: "e", h: "Error", num: true, r: (r) => r.o?.value == null ? "—" : (r.o.value - r.t).toFixed(2) }]} />
-      <div className="small muted" style={{ margin: "6px 0" }}>Target: alt {T.target.altitude_m} m · IAS {T.target.ias_kt} kt · hdg {T.target.heading_deg}° · throttle {(T.throttle * 100).toFixed(0)}% · active conditions {T.conditions.length}</div>
+      <div className="small muted" style={{ margin: "6px 0" }}>Target ({T.target.mode === "COMMAND" ? "commanded" : "flight plan"}): alt {Math.round(T.target.altitude_m)} m · IAS {T.target.ias_kt} kt · hdg {Math.round(T.target.heading_deg)}° · throttle {(T.throttle * 100).toFixed(0)}% · active conditions {T.conditions.length}</div>
       {h.length > 2 && <LineChart height={150} xLabel="sim s" yLabel="kt" series={[{ name: "IAS displayed", points: h.map((p) => [p.t, p.ias]) }, { name: "IAS truth", points: h.map((p) => [p.t, p.tias]) }]} />}
     </Panel>
   );

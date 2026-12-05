@@ -9,6 +9,7 @@ from collections import OrderedDict
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,6 +22,7 @@ from ..errors import ApiError
 from ..models import (Bookmark, DecisionReceipt, Experiment, ExperimentEvent, FaultTestResult, ObservationMetadata, ScenarioVersion,
                       Workspace, WorkspaceMember, utcnow)
 from ..services import experiments as svc
+from ..services import sensor_data as sdata
 from ..simulation.runtime import hub
 from ..simulation.scenario_defaults import validate_environment
 from ._common import filter_frame, idempotent_get, idempotent_put, row
@@ -245,6 +247,37 @@ def environment(eid: str, body: EnvIn, p: Principal = Depends(require("environme
     audit.record(db, actor_id=p.id, actor_role=p.role, action="environment.changed", resource_type="experiment", resource_id=eid,
                  experiment_id=eid, correlation_id=p.correlation_id, detail={"changes": body.changes, "revision": r["revision"]})
     return r
+
+
+class FlightCommandIn(BaseModel):
+    altitude_ft: float | None = Field(default=None, ge=1000, le=39000)
+    ias_kt: float | None = Field(default=None, ge=150, le=420)
+    heading_deg: float | None = Field(default=None, ge=0, lt=360)
+
+
+@router.post("/{eid}/flight-command")
+def flight_command(eid: str, body: FlightCommandIn, p: Principal = Depends(require("flight.command")), db: Session = Depends(get_db)):
+    """Select autopilot targets for the simulated aircraft (within the GRAM-1 envelope); audited."""
+    e = _exp(db, eid, p)
+    if e.status not in ("INITIALISED", "RUNNING", "PAUSED"):
+        raise ApiError(409, "ILLEGAL_STATE", "Flight commands can be given only to a live experiment.")
+    if body.altitude_ft is None and body.ias_kt is None and body.heading_deg is None:
+        raise ApiError(422, "EMPTY_COMMAND", "Give at least one of altitude_ft, ias_kt, heading_deg.")
+    ap = _rt(eid).set_flight_command(None if body.altitude_ft is None else body.altitude_ft * 0.3048, body.ias_kt, body.heading_deg, p.id)
+    audit.record(db, actor_id=p.id, actor_role=p.role, action="flight.command", resource_type="experiment", resource_id=eid,
+                 experiment_id=eid, correlation_id=p.correlation_id, detail=body.model_dump(exclude_none=True))
+    return ap
+
+
+@router.post("/{eid}/flight-command/clear")
+def flight_command_clear(eid: str, p: Principal = Depends(require("flight.command")), db: Session = Depends(get_db)):
+    e = _exp(db, eid, p)
+    if e.status not in ("INITIALISED", "RUNNING", "PAUSED"):
+        raise ApiError(409, "ILLEGAL_STATE", "Flight commands can be given only to a live experiment.")
+    ap = _rt(eid).clear_flight_command(p.id)
+    audit.record(db, actor_id=p.id, actor_role=p.role, action="flight.plan_resumed", resource_type="experiment", resource_id=eid,
+                 experiment_id=eid, correlation_id=p.correlation_id, detail={})
+    return ap
 
 
 class TrafficIn(BaseModel):
@@ -539,3 +572,62 @@ async def stream(ws: WebSocket, eid: str):
             await ws.close()
         except Exception:
             pass
+
+
+# ------------------------------------------------------------------ recorded sensor data: export + validation
+def _flush_recording(eid: str) -> None:
+    rt = svc.runtime(eid)
+    if rt is not None and getattr(rt, "recorder", None):
+        with rt.lock:
+            rt.recorder.flush()
+
+
+@router.get("/{eid}/sensor-data/export")
+def sensor_data_export(eid: str, format: str = "csv", include_truth: bool = False, sources: str | None = None,
+                       t_from: float | None = None, t_to: float | None = None,
+                       p: Principal = Depends(require("sensor.export")), db: Session = Depends(get_db)):
+    """Recorded observations of a run (every ingested record with its validation outcome). Truth columns
+    (reference value, error, declared sigma, fault labels) require truth.view."""
+    _exp(db, eid, p)
+    if format not in ("csv", "parquet"):
+        raise ApiError(422, "UNSUPPORTED_FORMAT", "format must be csv or parquet.")
+    if include_truth and not p.can("truth.view"):
+        raise ApiError(403, "FORBIDDEN", "Exporting reference truth and fault labels requires truth.view.")
+    _flush_recording(eid)
+    srcs = {s.strip() for s in sources.split(",") if s.strip()} if sources else None
+    try:
+        rows = sdata.load_rows(eid, include_truth, srcs, t_from, t_to)
+    except sdata.NoRecording:
+        raise ApiError(404, "NO_RECORDING", "This experiment has no recording (recording was disabled or the run was never started).")
+    cols = sdata.BASE_COLUMNS + (sdata.TRUTH_COLUMNS if include_truth else [])
+    e = db.get(Experiment, eid)
+    meta = {"prism.notice": sdata.NOTICE, "prism.experiment_id": eid, "prism.scenario_version_id": e.scenario_version_id or "",
+            "prism.config_hash": e.config_hash or "", "prism.seed": str(e.seed), "prism.includes_truth": str(include_truth).lower()}
+    data = sdata.to_csv(rows, cols) if format == "csv" else sdata.to_parquet(rows, cols, meta)
+    audit.record(db, actor_id=p.id, actor_role=p.role, action="sensor_data.exported", resource_type="experiment", resource_id=eid,
+                 experiment_id=eid, correlation_id=p.correlation_id,
+                 detail={"format": format, "include_truth": include_truth, "rows": len(rows), "sources": sorted(srcs) if srcs else "all"})
+    name = f"{eid}_sensor_data{'_with_truth' if include_truth else ''}.{format}"
+    return Response(content=data, media_type="text/csv" if format == "csv" else "application/vnd.apache.parquet",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"', "X-PRISM-Data-Notice": sdata.NOTICE,
+                             "X-PRISM-Rows": str(len(rows))})
+
+
+@router.post("/{eid}/sensor-data/validate")
+def sensor_data_validate(eid: str, p: Principal = Depends(require("truth.view")), db: Session = Depends(get_db)):
+    """Statistical (noise model) and physical-consistency validation of the run's recorded synthetic sensor data."""
+    _exp(db, eid, p)
+    _flush_recording(eid)
+    conds = []
+    for ev in sdata._iter_jsonl(sdata.recording_dir(eid) / "events.jsonl"):
+        if ev.get("kind") == "SUBSYSTEM_CONDITION_APPLIED":
+            conds.append(ev.get("data") or {})
+    try:
+        rep = sdata.validate(eid, conds)
+    except sdata.NoRecording:
+        raise ApiError(404, "NO_RECORDING", "This experiment has no recording (recording was disabled or the run was never started).")
+    audit.record(db, actor_id=p.id, actor_role=p.role, action="sensor_data.validated", resource_type="experiment", resource_id=eid,
+                 experiment_id=eid, correlation_id=p.correlation_id,
+                 detail={k: rep[k] for k in ("overall", "sources_tested", "sources_passed", "physical_checks_run", "physical_checks_passed")}
+                 | {"failed": rep["failed"][:20]})
+    return rep

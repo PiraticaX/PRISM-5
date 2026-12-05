@@ -26,7 +26,7 @@ built on **synthetic data only**.
 | AI/ML governance | Model registry, training-dataset review, evaluation, approval gates; activation of unapproved models is blocked |
 | PRISM-SHIELD | ML-DSA-44/65/87 signatures, ML-KEM-768/1024 encapsulation, hybrid envelope, 27-case laboratory test suite |
 | Evidence | Recording & replay, signed evidence packages with manifest verification, append-only hash-chained audit |
-| Operations | Startup preflight (11 checks), RBAC (6 roles, 41 permissions), session security, health history, backup/restore, offline and AWS-demo profiles |
+| Operations | Startup preflight (11 checks), RBAC (6 roles, 43 permissions), session security, health history, backup/restore, offline and AWS-demo profiles |
 
 ## Users and roles
 

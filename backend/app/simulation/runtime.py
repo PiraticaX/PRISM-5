@@ -275,7 +275,6 @@ class ExperimentRuntime:
         m = self.model
         m.step(self.dt)
         t = m.t
-        self.new_events = []
         self._planned_actions(t)
         self._update_faults(t)
         raw = self._sample(t)
@@ -284,6 +283,8 @@ class ExperimentRuntime:
         for rec in delivered:
             tags = rec.pop("_fault_tags", [])
             corrupt = rec.pop("_corrupt_mac", False)
+            truth_v = rec.pop("_truth", None)
+            sensor_anomaly = rec.pop("_sensor_anomaly", None)
             sd = SOURCE_INDEX[rec["source_id"]]
             if "mac" not in rec:
                 rec["mac"] = compute_mac(self.node_keys[sd.node], rec)
@@ -292,6 +293,13 @@ class ExperimentRuntime:
             rec["received_at"] = round(t, 4)
             res = self.validator.validate(rec, t)
             self._account(rec, res, tags, t)
+            if self.recorder and rec.get("source_id") in self.sources:
+                self.recorder.write("truth", {
+                    "observation_id": rec.get("observation_id"), "source_id": rec.get("source_id"),
+                    "measurement_time": rec.get("measurement_time"), "truth_value": truth_v, "sigma": sd.sigma,
+                    "fault_labels": [f"{f.case_id}:{f.result_id}" for f in self.faults.faults if f.result_id in tags],
+                    "sensor_anomaly": sensor_anomaly,
+                    "data_type": "SIMULATED_REFERENCE"})
             if not res["accepted"] or res["validity"] != "VALID":
                 retained.append(self._envelope(rec, res, "quarantine" if not res["accepted"] else "non-valid"))
         self._update_status(t)
@@ -336,12 +344,17 @@ class ExperimentRuntime:
             self.seq[sid] += 1
             self.obs_counter += 1
             payload_ref = None
+            truth_v: float | None = None
+            sensor_anomaly: str | None = None
             if sd.getter is not None:
-                v = float(sd.getter(self.model)) + (float(self.noise.normal(0, sd.sigma)) if sd.sigma else 0.0)
+                truth_v = float(sd.getter(self.model))
+                v = truth_v + (float(self.noise.normal(0, sd.sigma)) if sd.sigma else 0.0)
                 if sd.extra.get("circular"):
                     v %= 360.0
+                    truth_v %= 360.0
                 if sid == "STRUCT.STRAIN" and cond_drift:
                     v += cond_drift.intensity * 4.0 * cond_drift.progress(t)
+                    sensor_anomaly = "STRUCT_GAUGE_DRIFT"
             elif sid.startswith("CMP."):
                 h = self._host(t)
                 v = {"CMP.CPU": h["cpu"], "CMP.MEM": h["mem"],
@@ -361,7 +374,8 @@ class ExperimentRuntime:
                    "measurement_time": round(t, 4), "sequence_number": self.seq[sid], "value": v, "unit": sd.unit,
                    "coordinate_frame": sd.coordinate_frame, "validity": "UNKNOWN",
                    "uncertainty_reference": f"UNC-{sid}-sigma={sd.sigma}", "calibration_reference": sd.calibration_reference,
-                   "payload_reference": payload_ref}
+                   "payload_reference": payload_ref,
+                   "_truth": truth_v, "_sensor_anomaly": sensor_anomaly}
             out.append(rec)
         return out
 
@@ -759,6 +773,26 @@ class ExperimentRuntime:
                                                                                 "revision": self.env_revision})
             return {"revision": self.env_revision, "environment": dict(self.model.env)}
 
+    def set_flight_command(self, altitude_m: float | None, ias_kt: float | None, heading_deg: float | None, by: str) -> dict[str, Any]:
+        with self.lock:
+            tgt = self.model.set_command(altitude_m, ias_kt, heading_deg)
+            ap = self._autopilot(tgt)
+            self._emit("flight", "FLIGHT_COMMAND", f"Autopilot targets selected: {ap['altitude_ft']:.0f} ft, {ap['ias_kt']:.0f} kt, "
+                       f"heading {ap['heading_deg']:03.0f}.", data={**ap, "by": by})
+            return ap
+
+    def clear_flight_command(self, by: str) -> dict[str, Any]:
+        with self.lock:
+            ap = self._autopilot(self.model.clear_command())
+            self._emit("flight", "FLIGHT_PLAN_RESUMED", "Autopilot returned to the scenario flight plan.", data={**ap, "by": by})
+            return ap
+
+    @staticmethod
+    def _autopilot(tgt: dict[str, Any]) -> dict[str, Any]:
+        return {"mode": tgt.get("mode", "FLIGHT_PLAN"), "altitude_ft": round(float(tgt.get("altitude_m", 0.0)) / 0.3048, 0),
+                "ias_kt": round(float(tgt.get("ias_kt", 0.0)), 1), "heading_deg": round(float(tgt.get("heading_deg", 0.0)) % 360.0, 1),
+                "data_type": "COMMANDED"}
+
     def set_traffic(self, n: int, by: str) -> None:
         with self.lock:
             self.model.set_traffic_count(n)
@@ -895,6 +929,7 @@ class ExperimentRuntime:
             "position": {"x_m": round(m.s.x_m, 1), "y_m": round(m.s.y_m, 1), "alt_m": round(m.s.alt_m, 1),
                          "data_type": "SIMULATED_REFERENCE",
                          "note": "Fictional-frame position used for rendering the synthetic environment."},
+            "autopilot": self._autopilot(m.target()),
             "traffic": [{k: (round(v, 1) if isinstance(v, float) else v) for k, v in tf.items() if k != "turn_dps"} for tf in m.traffic],
             "advisories": [{k: b[k] for k in ("receipt_id", "title", "severity", "advisory_category", "advisory_type", "subsystem",
                                                "sim_time_s", "explanation", "independent_validation", "model_id", "model_version",
@@ -913,6 +948,9 @@ class ExperimentRuntime:
                            "truth": m.truth_snapshot()},
         }
         self.last_frame = frame
+        # Events are delivered with the next frame built after they occur, including events emitted between
+        # ticks by API calls (flight commands, traffic, bookmarks); clear only once a frame has carried them.
+        self.new_events = []
         if self.recorder and self.state in ("RUNNING", "PAUSED", "STOPPED", "FAILED"):
             if self.state == "RUNNING" or getattr(self, "_stepping", False) or frame["events"]:
                 ok = self.recorder.write("frames", frame)

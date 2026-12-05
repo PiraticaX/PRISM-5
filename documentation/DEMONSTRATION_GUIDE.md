@@ -30,10 +30,12 @@ its own session). Optionally a third as `demo.reviewer` for evidence steps. ~35 
 | 6 | Load a scenario | A: Command Centre → New experiment → `SCN-DEMO-01-R1` | scenario revision, seed, config hash recorded |
 | 7 | Start the experiment | A: CONTROL → Validate → Initialise → Recording on → Start; B: attach the run (Command Centre → Attach) | both windows show the same run id and SIM clock |
 | 8 | Observe live instruments | B: PFD + status strip | units, validity, measured display rate |
+| 8a | Fly the aircraft | B: MFD → FLIGHT → Autopilot: altitude 12000 ft, heading 200 → *Set targets*; then *Turn right 30°* | PFD and 3-D view follow; tag COMMANDED TARGETS; A sees the commanded target in the truth panel and FLIGHT_COMMAND in the event log; *Resume flight plan* hands back |
 | 9 | Inspect the environment | B: MFD → ENVIRONMENT (3-D, Chase / Top-down) | terrain, traffic, visibility fog |
 | 10 | Change environmental conditions | A: CONTROL → Environment: reduce visibility, add turbulence | B: observed OAT/visibility change; configured values are not sent to the pilot |
 | 11 | Inject faults | A: Laboratory fault tests → FT-AVAIL-01 on `ADC-2.IAS`, 100 %, 20 s; then FT-CONS-01 on `HYD-A.P2` 100 % | B: IAS badge DEGRADED (single source), advisory with receipt; A: truth table shows displayed vs truth |
 | 12 | Inspect data-quality changes | A or B: PRISM-SENSE; Data Inspector filter MISSING / CONFLICTING / INVALID | rejected records retained with reasons; missing never zero |
+| 12a | Get and validate the sensor data | A: Data Inspector → select the run → *Run sensor data*: *Download sensor data* (CSV/Parquet; tick *Include reference truth* for error columns) → *Validate synthetic sensor data* | generator vs declared noise model PASS per source; physical checks (redundant pairs, altitude vs vertical speed, fuel mass balance) catch the injected conflict — even a sub-tolerance one the live pipeline did not flag — and name the hidden label. For a fuel-leak demo apply FUEL_LEAK_L (step 13) and validate again: unmetered loss ≈ injected leak rate |
 | 13 | Review subsystem health | A: CONTROL → Synthetic subsystem conditions → ENG2_OIL_PRESSURE_DECLINE; PRISM-VITAL | trend, OUTSIDE_NOMINAL_RANGE advisory, independent checker result |
 | 14 | Inspect fuel information | B: MFD → FUEL | tanks, flows, balance check; endurance ESTIMATED, fuel at end PREDICTED |
 | 15 | Examine E-COP explanations | B: MFD → E-COP: "Why was this advisory issued?", "How reliable is this information?" | typed statements with evidence; deterministic, no external AI |

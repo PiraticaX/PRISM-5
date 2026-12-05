@@ -1,7 +1,7 @@
 # API Documentation
 
 The complete operation list with the permission enforced by each endpoint is generated from the
-code: **[API_REFERENCE_GENERATED.md](API_REFERENCE_GENERATED.md)** (132 HTTP operations + 1
+code: **[API_REFERENCE_GENERATED.md](API_REFERENCE_GENERATED.md)** (136 HTTP operations + 1
 WebSocket; regenerate with `python scripts/gen_reference_docs.py`). A running server also serves
 the OpenAPI schema at `/api/openapi.json` and an interactive explorer at `/api/docs`.
 
@@ -34,7 +34,7 @@ Representative error codes: 401 `LOGIN_FAILED` (one generic sign-in failure mess
 | System | `/api/system` | health (public), ready, version, startup preflight, status, health history, metrics, deployments, storage calculator/usage |
 | Admin | `/api/admin` | users, sessions, reset approvals, security events, roles & permissions, platform config |
 | Scenarios | `/api/scenarios`, `/api/scenario-versions` | create, validate, approve, revise (versioned JSON configuration) |
-| Experiments | `/api/experiments` | create, commands, snapshot, events, observations, faults, conditions, environment, traffic, bookmarks, receipts, recording/replay frames |
+| Experiments | `/api/experiments` | create, commands, snapshot, events, observations, faults, conditions, environment, traffic, flight commands, bookmarks, receipts, recording/replay frames, sensor-data export and validation |
 | Fault cases / terrain | `/api/fault-cases`, `/api/terrain` | laboratory fault catalogue; terrain heightmaps |
 | E-COP, receipts | `/api/ecop`, `/api/receipts` | questions, history; receipt detail, integrity, review |
 | Data | `/api/data` | sources, catalogue, datasets (generate, validate, stats, manifest, review, export) |
@@ -45,6 +45,15 @@ Representative error codes: 401 `LOGIN_FAILED` (one generic sign-in failure mess
 | Reports | `/api/reports` | evidence package generate, list, download, verify |
 | Validation | `/api/validation` | VV matrix and suite results read from `reports/` |
 | Library | `/api/library` | documentation index and documents for the in-app reader |
+
+## Flight commands and recorded sensor data
+
+| Operation | Permission | Notes |
+|---|---|---|
+| `POST /api/experiments/{id}/flight-command` `{altitude_ft?, ias_kt?, heading_deg?}` | `flight.command` (pilot, controller, engineer, admin) | Selects autopilot targets for a live run (INITIALISED / RUNNING / PAUSED). Envelope: 1000–39000 ft, 150–420 kt IAS, heading 0–359.9°; at least one field. Omitted fields keep the current target. Audited (`flight.command`); emits a `FLIGHT_COMMAND` event. Response and every frame carry `autopilot` `{mode: COMMAND \| FLIGHT_PLAN, altitude_ft, ias_kt, heading_deg, data_type: COMMANDED}`. |
+| `POST /api/experiments/{id}/flight-command/clear` | `flight.command` | Returns to the scenario flight plan (`FLIGHT_PLAN_RESUMED`). |
+| `GET /api/experiments/{id}/sensor-data/export?format=csv\|parquet&include_truth=&sources=A,B&t_from=&t_to=` | `sensor.export` (controller, engineer, reviewer, admin); `include_truth=true` also needs `truth.view` | Every recorded observation with its validation outcome: `measurement_time_s, received_at_s, source_id, source_type, sequence_number, value, unit, validity, accepted, quality_flags, rejection_reasons, observation_id, data_type`. With truth: `truth_value, error, declared_sigma, fault_labels, sensor_anomaly`. Header `X-PRISM-Data-Notice`; Parquet schema metadata carries the notice, experiment, scenario version, config hash and seed. Live runs are flushed first. Audited (`sensor_data.exported`). |
+| `POST /api/experiments/{id}/sensor-data/validate` | `truth.view` | Statistical and physical validation report (see SYNTHETIC_DATA_SPECIFICATION §Validation of recorded run data). Audited (`sensor_data.validated`). |
 
 ## WebSocket protocol
 

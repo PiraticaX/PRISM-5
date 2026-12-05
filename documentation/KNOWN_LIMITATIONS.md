@@ -20,7 +20,7 @@ corresponding status (UNSUPPORTED, NOT_RUN, EPHEMERAL, infeasible, …).
 |---|---|---|
 | KL-10 | **ML-KEM-512 is unsupported**: pyca/cryptography 50.0.1 does not expose it. | Listed as unsupported; requests rejected `UNSUPPORTED_ALGORITHM` (PQC-T10). ML-KEM-768/1024 are supported. |
 | KL-11 | **The 35 Sensor Catalogue category names are reconstructed** from the group counts in the FDD; the original §4 inventory was not supplied. | Catalogue note states "provisional"; replace when the authoritative inventory is available. |
-| KL-12 | **Sub-tolerance faults are undetectable by design**, e.g. FT-CONS-01 at 30 % intensity biases HYD-A.P2 by 1.05 MPa, below the 1.5 MPa conflict tolerance. | Fault results report affected vs detected records; this is the intended behaviour of a tolerance-based check. |
+| KL-12 | **Sub-tolerance faults are undetectable by design**, e.g. FT-CONS-01 at 30 % intensity biases HYD-A.P2 by 1.05 MPa, below the 1.5 MPa conflict tolerance. | Fault results report affected vs detected records; this is the intended behaviour of a tolerance-based check. The offline *sensor-data validation* (redundant-pair test over the whole run) does detect it (z ≈ −31 in the release test). |
 | KL-13 | **QUBO navigation** is frequently infeasible on larger graphs and is NOT_RUN above 160 QUBO variables. | Reported per run with explanation; classical methods give the optimum. |
 | KL-14 | GRAM-1 simplifications: **throttle saturation** in strong climbs and a small **airspeed overshoot** after leg changes. | Documented model behaviour; does not affect validation research. |
 | KL-15 | **Displayed vertical speed lags truth** briefly because instruments use validated, filtered observations. Visible in the observed-vs-truth table. | Intended (pilot sees observations, not truth); quantified in the controller view. |
@@ -32,6 +32,8 @@ corresponding status (UNSUPPORTED, NOT_RUN, EPHEMERAL, infeasible, …).
 | KL-21 | No MFA or external identity provider; no password-history check. | Use on controlled networks. |
 | KL-22 | No GPU acceleration; compute check reports GPU unavailable. | All workloads sized for CPU. |
 | KL-23 | Health-anomaly models are simple (logistic regression, naive Bayes) trained on synthetic labels from simulator truth. | Governance demonstration, not a validated diagnostic. |
+| KL-24 | **Sensor-data validation tests the synthetic generator against its own declared model** (Gaussian, independent, constant σ) and three physical relations (redundancy, altitude–vertical speed, fuel mass balance). Real sensor effects (scale-factor error, lag, quantisation, correlated noise) are not modelled, so passing says nothing about real sensors. ENV.PRECIP is NOT_APPLICABLE (truncated at 0). Physical checks need ≥ ~20–30 s of recorded data, else NOT_RUN. | Report states method, α and data type DERIVED; KL-01 applies. |
+| KL-25 | **Flight commands drive a simple autopilot** (first-order loops, 25° bank, 12 m/s vertical-speed limit) of a point-mass model; there is no manual stick/throttle flying, no stall or overspeed modelling and no flight-envelope protection beyond the 1000–39000 ft / 150–420 kt command limits. | Laboratory exercise of the display and data pipeline, not a flight simulator. |
 
 ## Verification limitations
 

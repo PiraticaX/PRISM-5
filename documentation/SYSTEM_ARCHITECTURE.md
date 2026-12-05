@@ -84,7 +84,7 @@ Commands accept an `Idempotency-Key` header; illegal transitions are rejected wi
 | Layer | Location | Responsibility |
 |---|---|---|
 | Frontend | `frontend/src` | 22 modules, multi-window views (`/window/:view`), live context shared across windows via BroadcastChannel |
-| API | `backend/app/routers` | 14 router modules, 132 HTTP operations + 1 WebSocket ([API reference](API_REFERENCE_GENERATED.md)) |
+| API | `backend/app/routers` | 14 router modules, 136 HTTP operations + 1 WebSocket ([API reference](API_REFERENCE_GENERATED.md)) |
 | Security | `backend/app/security.py`, `deps.py`, `rbac.py` | Argon2id passwords, opaque session tokens (hash stored), idle/absolute expiry, lockout, RBAC |
 | Simulation | `backend/app/simulation` | model, sources, faults, validation, advisories, runtime, recorder, terrain |
 | Services | `backend/app/services` | crypto, datasets, reports, E-COP, catalogue, models registry, research jobs, observability, startup |

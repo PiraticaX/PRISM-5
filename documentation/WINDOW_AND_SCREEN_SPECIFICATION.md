@@ -27,15 +27,15 @@ every API call (denials are audited). Screenshots of the implemented screens are
 | # | Module | Route | Permission | Main content |
 |---|---|---|---|---|
 | 1 | Command Centre | `/` | system.view | platform status, services, preflight, active experiments, compute, storage |
-| 2 | PRISM-COCKPIT | `/cockpit` | cockpit.view | PFD (attitude, IAS/ALT tapes, VSI, heading), MFD with 11 pages (FLIGHT, ENVIRONMENT, SENSE, HEALTH, FUEL, E-COP, CONFIDENCE, DATA, SECURITY, SYSTEM, LOGS), 3-D environment, advisories |
-| 3 | PRISM-CONTROL | `/control` | experiment.control | lifecycle, recording, bookmarks, observed-vs-truth (RESTRICTED), fault tests, subsystem conditions, environment and traffic, event log |
+| 2 | PRISM-COCKPIT | `/cockpit` | cockpit.view | PFD (attitude, IAS/ALT tapes, VSI, heading), MFD with 11 pages (FLIGHT, ENVIRONMENT, SENSE, HEALTH, FUEL, E-COP, CONFIDENCE, DATA, SECURITY, SYSTEM, LOGS), 3-D environment, advisories; FLIGHT page carries the autopilot panel (flight.command) |
+| 3 | PRISM-CONTROL | `/control` | experiment.control | lifecycle, recording, bookmarks, autopilot flight commands, observed-vs-truth (RESTRICTED), fault tests, subsystem conditions, environment and traffic, event log |
 | 4 | PRISM-SENSE | `/sense` | data.view | source table (status, age, last valid value), quality counters, conflicts |
 | 5 | PRISM-VITAL | `/vital` | experiment.view | subsystem health grid, trends, performance (tick p95, overruns) |
 | 6 | PRISM-TRUST | `/trust` | experiment.view | active advisories, decision receipts (integrity check, review), E-COP, E-COP history |
 | 7 | PRISM-SHIELD | `/shield` | crypto.view | algorithm inventory, keys, sign/verify, KEM / hybrid with tamper, test suite, signature records |
 | 8 | Synthetic Data Lab | `/data-lab` | data.view | generate, validate, statistics, manifest, review, export; storage calculator |
 | 9 | Sensor Catalogue | `/catalogue` | data.view | 91 catalogue items in 35 provisional categories with support status |
-| 10 | Data Inspector | `/inspector` | data.view | observation search with 10 validity filters, record detail, rejection reasons |
+| 10 | Data Inspector | `/inspector` | data.view | observation search with 10 validity filters, record detail, rejection reasons; *Run sensor data* panel: export (sensor.export; truth columns need truth.view) and validation report (truth.view) |
 | 11 | Fusion Workbench | `/fusion` | research.run | two-sensor scalar fusion methods vs restricted reference |
 | 12 | Civilian Navigation | `/navigation` | research.run | fictional town graphs, closures, classical vs QUBO path methods |
 | 13 | QIO Benchmarking | `/qio` | research.run | QUBO problem classes, classical and quantum-inspired solvers, comparison |

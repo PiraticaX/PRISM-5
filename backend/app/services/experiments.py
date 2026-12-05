@@ -494,6 +494,7 @@ def _write_recording_manifest(db: Session, e: Experiment, rt: ExperimentRuntime,
                 "streams": {"frames.jsonl": "role-filtered on replay; contains controller truth (restricted)",
                             "observations.jsonl": "every ingested record with validation outcome",
                             "events.jsonl": "experiment timeline events",
+                            "truth.jsonl": "restricted: reference truth value and fault labels per observation (truth.view only)",
                             "lab_img.u8": "LAB-IMG raw 64x64 uint8 payloads (offset+length in payload_reference)",
                             "lab_vib.f32": "LAB-VIB raw float32 blocks", "observations.parquet": "columnar copy of observations"}}
     mbytes = crypto.canonical_json(manifest)

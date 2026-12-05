@@ -15,7 +15,7 @@ from typing import Any
 
 
 class Recorder:
-    STREAMS = ("frames", "observations", "events")
+    STREAMS = ("frames", "observations", "events", "truth")
 
     def __init__(self, root: Path):
         self.root = root

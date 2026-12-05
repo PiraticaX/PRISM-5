@@ -159,6 +159,8 @@ class GenericAircraftModel:
         ias0 = float(init.get("ias_kt", 250.0)) * KT
         self.s.tas_ms = ias0 / math.sqrt(atm["rho"] / RHO0)
         self.profile = sorted(config.get("flight_profile", []), key=lambda p: p["t_s"])
+        # Commanded targets (autopilot selection) override the flight-plan leg while set; None = follow plan.
+        self.command: dict[str, float] | None = None
         self.conditions: list[Condition] = []
         self.t = 0.0
         tr = config.get("traffic", {})
@@ -200,7 +202,27 @@ class GenericAircraftModel:
         for seg in self.profile:
             if seg["t_s"] <= self.t:
                 cur = seg
-        return cur
+        if self.command:
+            return {**cur, **self.command, "mode": "COMMAND"}
+        return {**cur, "mode": "FLIGHT_PLAN"}
+
+    def set_command(self, altitude_m: float | None, ias_kt: float | None, heading_deg: float | None) -> dict[str, Any]:
+        """Select autopilot targets; omitted values keep the current commanded (or flight-plan) value."""
+        base = self.target()
+        cmd = {"altitude_m": float(base.get("altitude_m", self.s.alt_m)), "ias_kt": float(base.get("ias_kt", 250.0)),
+               "heading_deg": float(base.get("heading_deg", self.s.hdg_deg)) % 360.0}
+        if altitude_m is not None:
+            cmd["altitude_m"] = float(altitude_m)
+        if ias_kt is not None:
+            cmd["ias_kt"] = float(ias_kt)
+        if heading_deg is not None:
+            cmd["heading_deg"] = float(heading_deg) % 360.0
+        self.command = cmd
+        return self.target()
+
+    def clear_command(self) -> dict[str, Any]:
+        self.command = None
+        return self.target()
 
     def cond(self, kind: str) -> Condition | None:
         for c in self.conditions:

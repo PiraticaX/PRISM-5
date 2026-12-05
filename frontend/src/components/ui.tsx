@@ -83,6 +83,7 @@ const STATUS: Record<string, [string, string]> = {
   ESTIMATED: ["neutral dashed", "≈"], PREDICTED: ["neutral dashed", "→"], DERIVED: ["neutral", "ƒ"], SIMULATED_OBSERVATION: ["neutral", "S"],
   MEASURED: ["accent", "M"], THEORETICAL: ["neutral dashed", "T"], NOT_RUN: ["neutral dashed", "–"], NOT_APPLICABLE: ["neutral", "–"],
   advisory: ["neutral", "i"], info: ["neutral", "i"], CREATED: ["neutral", "○"], VALIDATED: ["neutral", "✓"], INITIALISED: ["neutral", "◇"],
+  COMMAND: ["accent", "⌖"], FLIGHT_PLAN: ["neutral", "≡"], COMMANDED: ["accent", "⌖"],
   STOPPING: ["caution", "■"], ARCHIVED: ["neutral", "▣"], idle: ["neutral", "–"], connecting: ["caution", "…"], ended: ["neutral", "■"],
 };
 export function Tag({ s, label, title }: { s?: string | null; label?: ReactNode; title?: string }) {

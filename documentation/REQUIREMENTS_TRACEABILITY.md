@@ -35,10 +35,11 @@ verified by review/execution outside an automated test · **PARTIAL** = implemen
 | 5 | Brand identity | `/brand` assets as supplied; `Logo.tsx` | PF-10; screenshots | MET | |
 | 6 | Tactical Monochrome V2.0, typography, geometry | `frontend/src/styles/app.css` tokens; `UI_DESIGN_SYSTEM.md` | E2E contrast test (VV-025) | PARTIAL | KL-17 |
 | 7 | Real startup sequence (10 checks) | `services/startup.py` PF-01…PF-11; boot screen shows each real result | BE `test_startup_preflight_real_checks`; D-02/D-06/D-12 preflight 11/11 | MET | |
-| 8 | Authentication & user management | `routers/auth.py`, `security.py`, `rbac.py` (6 roles, 41 permissions), lockout, reset codes, session lock | BE `test_vv_access.py` (9); E2E `access.spec` (5) | MET | KL-21 |
+| 8 | Authentication & user management | `routers/auth.py`, `security.py`, `rbac.py` (6 roles, 43 permissions), lockout, reset codes, session lock | BE `test_vv_access.py` (9); E2E `access.spec` (5) | MET | KL-21 |
 | 9 | 22 workspace modules | `frontend/src/pages/*.tsx` (21 pages, Experiments includes Registry + Compare) | E2E "all 22 modules" test | MET | |
 | 10 | Multi-window architecture | `/window/:view` route; detached PFD, MFD, Control, Sense views share run via WS | E2E VV-006 detached PFD test | MET | |
 | 11 | PRISM-COCKPIT (header, PFD, 3-D environment, MFD tabs) | `Cockpit.tsx`, `instruments/Pfd.tsx`, `Environment3D.tsx` (Three.js) | E2E VV-006; screenshots | MET | KL-15 |
+| 11/15 | Fly the simulated aircraft (autopilot targets) | `model.set_command`, `runtime.set_flight_command`, `POST /experiments/{id}/flight-command`, `FlightCommand` panel in Cockpit + Control | BE `test_flight_command_steers_aircraft_and_is_controlled`; E2E flight-command tests | MET | KL-25 |
 | 12 | Health & fuel monitoring | `Vital.tsx`; fuel predictions labelled ESTIMATED/PREDICTED; health models | BE `test_fuel_estimates_labelled` | MET | KL-23 |
 | 13 | Electronic Co-Pilot | `services/ecop.py` intents with evidence; unknown → UNAVAILABLE | E2E E-COP test | PARTIAL | KL-18 |
 | 14 | Decision receipts | `services/ecop.py`, `routers/ecop.py`, receipts table; shown in Trust | E2E E-COP test (receipt recorded) | MET | |
@@ -48,6 +49,7 @@ verified by review/execution outside an automated test · **PARTIAL** = implemen
 | 18 | Data volume & storage calculator | `services/storage_calc.py` | BE `test_storage_calculator_handbook_reference`, `test_fixed_binary_size_exact` | MET | |
 | 19 | Sensor catalogue | `services/catalogue.py` (91 items / 35 categories) | BE `test_catalogue_35_categories` | PARTIAL | KL-11 |
 | 20 | Sensor-fusion research | `research/fusion.py` (inverse-variance, random-walk Kalman, mean/median baselines, assumption checks, textbook check) | BE `test_fusion_workbench`; E2E fusion test | MET | |
+| 17/21 | Recorded sensor data: export and validation of synthetic data | `services/sensor_data.py`, restricted `truth.jsonl` stream, export (CSV/Parquet) and validate endpoints, Data Inspector *Run sensor data* panel | BE `test_sensor_export_csv_parquet_and_truth_restriction`, `test_clean_synthetic_data_passes_noise_model_and_physics`, `test_validation_detects_and_attributes_injected_anomalies`; E2E inspector validation + export | MET | KL-24 |
 | 21 | Data inspection & quality | `Inspector.tsx`, `simulation/validation.py` (missing/invalid/stale/conflicting) | BE `test_vv_quality.py` (VV-009…012) | MET | KL-12 |
 | 22 | Navigation research | `research/navigation.py` (A*, Dijkstra, QUBO formulation) | BE `test_navigation_classical_agree_and_revision`; E2E navigation | PARTIAL | KL-13 |
 | 23 | Quantum-inspired optimisation | `research/qio.py` (simulated annealing, simulated bifurcation and tabu search vs greedy and exhaustive baselines, CI95) | BE `test_qio_comparison_comparable`, `test_qio_input_validation` (VV-015) | MET | KL-03 |
@@ -57,12 +59,12 @@ verified by review/execution outside an automated test · **PARTIAL** = implemen
 | 27 | Recording & replay | `simulation/recorder.py`, `Replay.tsx` | BE `test_recording_evidence_and_replay`; E2E VV-019 | MET | KL-20 |
 | 28 | Audit & evidence vault | `audit.py` hash chain, DB-enforced append-only, evidence packages signed | BE `test_vv_zz_audit.py`; E2E VV-018, VV-023 | MET | |
 | 29 | Database & artifact storage | PostgreSQL 16, Alembic migration (41 tables), artifact store with SHA-256 | BE `test_backup_and_restore`; `DATABASE_DESIGN.md` | MET | |
-| 30 | API & application services | 132 HTTP operations + 1 WS across 14 routers; OpenAPI at `/api/docs` | BE suite; `API_REFERENCE_GENERATED.md` | MET | |
+| 30 | API & application services | 136 HTTP operations + 1 WS across 14 routers; OpenAPI at `/api/docs` | BE suite; `API_REFERENCE_GENERATED.md` | MET | |
 | 31 | Technology stack | React/TS/Three.js, FastAPI, PostgreSQL, NumPy/SciPy, Parquet, Docker | `DEPENDENCY_INVENTORY.md` | MET | KL-22 |
 | 32 | AWS hosted demonstration | `infrastructure/aws/` Terraform (EC2, ALB, SSM, restricted CIDR) | HCL parse only | NOT RUN | KL-05, KL-30, KL-32 |
 | 33 | Responsive & multi-monitor | Breakpoints in `app.css`; detached windows | `measure_performance.mjs`: no overflow at 1600×1000 … 3840×2160 | MET | |
 | 34 | Performance measured with hardware recorded | `reports/performance.json`; live display-rate indicator in cockpit | Performance measurement (tick p95 3.73 ms; API p95 < 12 ms) | MET | KL-34 |
-| 35 | Software testing | 69 backend + 21 E2E tests; NOT RUN items listed | `TEST_REPORT.md` | MET | KL-33 |
+| 35 | Software testing | 73 backend + 24 E2E tests; NOT RUN items listed | `TEST_REPORT.md` | MET | KL-33 |
 | 36 | 23 engineering documents | `README.md` + `documentation/*.md` | File inventory | MET | |
 | 37 | Project directory | Repository layout per `README.md` | Inspection | MET | |
 | 38 | Demonstration experience | `DEMONSTRATION_GUIDE.md` (26 steps), demo provisioning CLI | E2E operations suite follows the same flow | MET | |
@@ -85,7 +87,7 @@ verified by review/execution outside an automated test · **PARTIAL** = implemen
 | VV-009 | Missing data | BE `test_missing_data_labelled_missing`, `test_missing_never_zero_filled`, `test_availability_bounded_and_counts_consistent`; E2E fault via UI | PASS |
 | VV-010 | Invalid data | BE `test_invalid_records_rejected_and_quarantined` | PASS |
 | VV-011 | Stale data | BE `test_stale_observation_status` | PASS |
-| VV-012 | Conflicting evidence | BE `test_conflicting_evidence_explicit`, `test_signature_calibration_duplicate_faults` | PASS |
+| VV-012 | Conflicting evidence | BE `test_conflicting_evidence_explicit`, `test_signature_calibration_duplicate_faults`, `test_validation_detects_and_attributes_injected_anomalies` | PASS |
 | VV-013 | Model evaluation | BE `test_evaluation_linked_to_exact_version_and_governed_activation` | PASS |
 | VV-014 | Unapproved model | BE `test_unapproved_model_activation_blocked` | PASS |
 | VV-015 | QIO | BE `test_qio_comparison_comparable`, `test_qio_input_validation`; E2E navigation/QIO | PASS |

@@ -19,14 +19,19 @@ First complete release of the QIRIS PRISM-LAB laboratory platform.
 * **Cryptography:** ML-DSA-44/65/87, ML-KEM-768/1024, hybrid KEM-DEM, sealed keystore, signed
   evidence packages, 27-case laboratory suite.
 * **Evidence & operations:** recording and replay, run comparison, hash-chained append-only
-  audit, RBAC (6 roles / 41 permissions), startup preflight (11 checks), backup/restore scripts,
+  audit, RBAC (6 roles / 43 permissions), startup preflight (11 checks), backup/restore scripts,
   reproducible dataset generation, container image, compose stack, offline bundle, AWS demo Terraform.
+* **Flying and sensor data:** autopilot flight commands (altitude, airspeed, heading) from the cockpit
+  and PRISM-CONTROL; recorded sensor-data export (CSV / Parquet, restricted truth and fault-label
+  columns); statistical validation of every noisy source against its declared noise model plus physical
+  consistency checks (redundant pairs, altitude vs vertical speed, fuel mass balance) with anomaly
+  attribution — catches sub-tolerance conflicts and fuel leaks that live validation does not.
 * **Documentation:** 23 documents, generated API and database references, screenshots.
 
 ### Verification summary
 
-Backend: 69/69 pytest cases passed (VV-001 … VV-024). Frontend E2E: see TEST_REPORT for the run
-included in this release. Deployment: Docker build, compose, offline install, backup/restore
+Backend: 73/73 pytest cases passed (VV-001 … VV-024). Frontend E2E: 24/24 passed (VV-025 and
+flows); see TEST_REPORT. Deployment: Docker build, compose, offline install, backup/restore
 executed; AWS Terraform NOT RUN.
 
 ### Known limitations

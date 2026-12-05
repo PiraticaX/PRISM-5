@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { fmt } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { DetachBtn } from "../components/Shell";
-import { AdvisoryList, EcopPanel, EventLog, QualitySummary, SourcesTable, SubsystemGrid } from "../components/live";
+import { AdvisoryList, EcopPanel, EventLog, FlightCommand, QualitySummary, SourcesTable, SubsystemGrid } from "../components/live";
 import { NoRun } from "../components/exp";
 import { Empty, KV, Panel, Tag, Val } from "../components/ui";
 import { useLive } from "../hooks/LiveContext";
@@ -60,9 +60,12 @@ function MfdTab({ tab, frame, eid }: { tab: string; frame: any; eid: string }) {
   const nav = useNavigate();
   const I = frame.instruments, F = frame.fuel;
   switch (tab) {
-    case "FLIGHT": return <div className="grid g2">
-      <KV rows={Object.keys(I).map((k) => [k, <Val m={I[k]} d={k === "MACH" ? 3 : k === "IAS" || k === "ALT" || k === "VS" ? 0 : 1} />])} />
-      <KV rows={Object.keys(I).map((k) => [`${k} source`, <span className="small">{I[k].sources?.join(" + ") ?? I[k].source_id ?? "—"} · {I[k].data_type}{I[k].flags?.length ? ` · ${I[k].flags.join(", ")}` : ""}</span>])} />
+    case "FLIGHT": return <div className="col">
+      <div className="grid g2">
+        <KV rows={Object.keys(I).map((k) => [k, <Val m={I[k]} d={k === "MACH" ? 3 : k === "IAS" || k === "ALT" || k === "VS" ? 0 : 1} />])} />
+        <KV rows={Object.keys(I).map((k) => [`${k} source`, <span className="small">{I[k].sources?.join(" + ") ?? I[k].source_id ?? "—"} · {I[k].data_type}{I[k].flags?.length ? ` · ${I[k].flags.join(", ")}` : ""}</span>])} />
+      </div>
+      {can("flight.command") && <><div className="hr" /><FlightCommand eid={eid} frame={frame} /></>}
     </div>;
     case "ENVIRONMENT": return <div className="col">
       <KV rows={Object.entries(frame.environment.observed ?? {}).map(([k, v]: any) => [k, <Val m={v} />])} />

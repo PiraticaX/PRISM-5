@@ -30,7 +30,7 @@ flowchart LR
 
 ## Authorisation
 
-* 6 roles, 41 permissions (`backend/app/rbac.py`); every endpoint declares its permission and the
+* 6 roles, 43 permissions (`backend/app/rbac.py`); every endpoint declares its permission and the
   generated [API reference](API_REFERENCE_GENERATED.md) lists them.
 * Workspaces (demonstration, test, research) restrict where actions apply — e.g. engineers may
   inject faults only in test workspaces (`fault.inject.test`).
@@ -39,6 +39,12 @@ flowchart LR
 * **Truth isolation:** frames and APIs omit the `controller` block (truth, active faults) and the
   configured environment for roles without `truth.view`; fault results, invalid-observation detail
   and planned faults are permission-gated. Verified by VV-002/VV-006 tests and the E2E pilot test.
+  The recording's `truth.jsonl` stream (reference value, σ, fault labels per observation) is served only
+  through sensor-data export with `include_truth=true` and the validation report, both requiring
+  `truth.view`; plain export needs `sensor.export`, which pilots and visitors do not hold
+  (`backend/tests/test_sensor_data.py`).
+* **Flight commands** (`flight.command`: pilot, controller, engineer, admin) are bounded server-side to
+  1000–39000 ft, 150–420 kt and 0–359.9°, allowed only for live runs, and audited.
 * Separation of duties: creators cannot approve their own model versions; independent reviewer
   approvals for datasets and scenarios.
 

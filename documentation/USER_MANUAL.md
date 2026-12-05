@@ -49,10 +49,17 @@ To follow an existing run, select **Attach** next to it in Command Centre or the
   information and the independent validation result.
 * **Detach ⧉** opens a view (PFD, environment, MFD) in its own window, e.g. on a second monitor.
 * The status strip shows the measured display frame rate; *BELOW EXPECTED RATE* warns of a slow link.
+* **Autopilot (FLIGHT page):** fly the aircraft by selecting targets: altitude (1000–39000 ft),
+  airspeed (150–420 kt IAS) and heading, then *Set targets*; or use *Climb +1000 ft*, *Descend −1000 ft*,
+  *Turn left / right 30°*, *±10 kt*. The tag shows **COMMANDED TARGETS** while your targets override the
+  scenario plan; *Resume flight plan* hands control back. The GRAM-1 model follows with a 25° bank and
+  12 m/s vertical-speed limit. Every command is audited and appears in the event log.
 
 ### PRISM-CONTROL (controller)
 
 * **Observed vs reference truth (RESTRICTED):** what the pilot sees against the hidden reference.
+* **Autopilot:** the same flight-command panel as the cockpit, in the *Run lifecycle* panel. The truth
+  panel shows whether the current target comes from the flight plan or a command.
 * **Laboratory fault tests:** choose a test case, target, intensity (5 % steps) and duration
   (1–60 s), then *Inject fault test*. *Clear all* ends active tests (confirmation required).
 * **Synthetic subsystem conditions:** change the reference model (e.g. ENG2 oil-pressure decline).
@@ -70,7 +77,7 @@ To follow an existing run, select **Attach** next to it in Command Centre or the
 | PRISM-SHIELD | PQC keys, sign/verify, KEM and hybrid envelope, laboratory test suite |
 | Synthetic Data Lab | generate, validate, review and export datasets; storage calculator |
 | Sensor Catalogue | the 91-item catalogue with support status |
-| Data Inspector | search observations by source, time and validity (10 filters); see rejection reasons |
+| Data Inspector | search observations by source, time and validity (10 filters); see rejection reasons. **Run sensor data:** download a run's recorded sensor data (CSV or Parquet, all or selected sources; reference truth, error and fault labels with `truth.view`), and *Validate synthetic sensor data* — noise-model tests per source, physical-consistency checks and anomaly signatures (see SYNTHETIC_DATA_SPECIFICATION) |
 | Fusion Workbench | compare fusion methods on two-sensor datasets; textbook check |
 | Civilian Navigation | fictional town graphs; close roads; compare classical and QUBO route methods |
 | QIO Benchmarking | define QUBO instances, run several methods with repetitions, compare |
