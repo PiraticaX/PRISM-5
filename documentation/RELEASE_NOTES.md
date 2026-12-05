@@ -32,6 +32,7 @@ traffic and data are **fictional, procedural and synthetic**. Details: `TERRAIN_
 * Advisory engine and checker 1.1.0; fusion methods 1.1.0.
 * Audit `resource_id` is truncated to 64 characters (fixes failed audit inserts for long URLs).
 * Top bar no longer overlaps its status chips at 1366–1700 px widths.
+* **Fix:** the audit chain no longer reports broken (startup check PF-04) when the PostgreSQL server time zone is not UTC (for example Homebrew on macOS). Existing audit records verify unchanged.
 
 ### Safety boundary
 

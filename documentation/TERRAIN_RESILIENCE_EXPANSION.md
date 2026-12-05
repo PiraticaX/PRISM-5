@@ -181,7 +181,7 @@ Each requirement's implementation, API, test, evidence and completion status are
 
 - `test_tr_safety_controller.py`: 5/5 PASS.
 - `release11.spec.ts`: 4/4 PASS.
-- Full backend suite: 119/119.
+- Full backend suite: 120/120.
 - Full E2E suite: 28/28.
 - Headless smoke run:
   - all 8 condition kinds exercised reached OBSERVED;

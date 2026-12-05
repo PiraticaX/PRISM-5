@@ -5,6 +5,7 @@ known secret-bearing keys defensively.
 """
 from __future__ import annotations
 
+from datetime import timezone
 import hashlib
 import json
 import threading
@@ -43,9 +44,14 @@ def compute_hash(prev_hash: str, fields: dict[str, Any]) -> str:
     return hashlib.sha384(prev_hash.encode() + canonical(fields)).hexdigest()
 
 
+def _utc_iso(t) -> str:
+    return (t.astimezone(timezone.utc) if t.tzinfo else t.replace(tzinfo=timezone.utc)).isoformat()
+
+
 def _hash_fields(ev: AuditEvent) -> dict[str, Any]:
     return {
-        "event_id": ev.event_id, "event_time": ev.event_time.isoformat(), "actor_id": ev.actor_id,
+        # normalised to UTC: the database returns timestamptz in the session time zone, which must not change the hash
+        "event_id": ev.event_id, "event_time": _utc_iso(ev.event_time), "actor_id": ev.actor_id,
         "actor_role": ev.actor_role, "actor_kind": ev.actor_kind, "workspace_id": ev.workspace_id,
         "action": ev.action, "resource_type": ev.resource_type, "resource_id": ev.resource_id,
         "outcome": ev.outcome, "reason_code": ev.reason_code, "correlation_id": ev.correlation_id,

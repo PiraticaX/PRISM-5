@@ -7,7 +7,7 @@ nothing is marked PASS unless it ran. Items that could not run are marked **NOT 
 
 | Suite | Executed | Passed | Failed | Not run | Output |
 |---|---|---|---|---|---|
-| Backend verification & validation (pytest, real PostgreSQL 16) | 119 | 119 | 0 | 0 | `reports/backend-junit.xml`, `reports/vv_results.json` |
+| Backend verification & validation (pytest, real PostgreSQL 16) | 120 | 120 | 0 | 0 | `reports/backend-junit.xml`, `reports/vv_results.json` |
 | Frontend end-to-end (Playwright 1.63, Chromium, against the real running server) | 28 | 28 | 0 | 0 | `reports/e2e-junit.xml`, `reports/e2e-results.json` |
 | PQC laboratory suite (in-application) | 27 | 27 | 0 | 0 | `crypto_test_runs` table; PRISM-SHIELD |
 | Deployment and tooling checks | 10 | 10 | 0 | 3 | `reports/deployment-tests.md` |
@@ -228,7 +228,7 @@ Measured 2026-12-05T02:43:30.873Z on 4 CPU (Intel(R) Xeon(R) Processor @ 2.10GHz
 These are laboratory measurements on one host; they are not real-time guarantees.
 ## Release 1.1 — terrain and resilience expansion (executed 2026-12-05)
 
-Environment: Python 3.13, PostgreSQL 16, Node 22, Playwright Chromium, 4-CPU build container. Backend 119/119 in
+Environment: Python 3.13, PostgreSQL 16, Node 22, Playwright Chromium, 4-CPU build container. Backend 120/120 in
 101 s (`reports/backend-junit.xml`); E2E 28/28 in 121 s (`reports/e2e-results.json`). Per-requirement evidence is
 in `REQUIREMENTS_TRACEABILITY.md`, "Release 1.1".
 
@@ -279,6 +279,7 @@ and AWS were not re-run for 1.1 (KL-36, KL-30).
 | Fusion API test skipped when no dataset existed | Test now generates its own LAB-TEMP-PAIR dataset |
 | Independent-check detail printed unrounded floats | Rounded to stated precision |
 | Top bar status chips overlapped at 1600 px | Items no longer shrink; wall clock hidden below 1700 px |
+| Audit chain reported broken (PF-04 FAIL) on PostgreSQL servers whose time zone is not UTC, e.g. Homebrew on macOS: the hash used the timestamp as returned in the session time zone | Hash uses the UTC timestamp; every database session is pinned to UTC; regression test verifies under Asia/Kolkata and America/Los_Angeles |
 
 ## NOT RUN — with reasons
 

@@ -72,3 +72,19 @@ def test_startup_preflight_real_checks(client, users):
     assert "prism_http_requests_total" in m
     st2 = users["visitor"].get("/api/system/status").json()
     assert st2["host"]["data_type"] == "MEASURED" and st2["host"]["gpu"]["status"] in ("AVAILABLE", "UNAVAILABLE")
+
+
+@pytest.mark.vv("VV-018")
+def test_audit_chain_verifies_whatever_the_database_session_time_zone(users):
+    """Regression: PostgreSQL returns timestamptz in the session time zone (Homebrew defaults to the local zone),
+    which must not break the hash chain."""
+    from sqlalchemy.orm import Session as _S
+    from app import audit
+    eng = create_engine(TEST_DB)
+    with _S(eng) as db:
+        db.execute(text("SET TIME ZONE 'Asia/Kolkata'"))
+        audit.record(db, actor_id="system", actor_role="system", action="test.timezone", resource_type="test")
+        assert audit.verify_chain(db)["intact"] is True
+        db.execute(text("SET TIME ZONE 'America/Los_Angeles'"))
+        assert audit.verify_chain(db)["intact"] is True
+    eng.dispose()
