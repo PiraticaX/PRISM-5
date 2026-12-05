@@ -10,7 +10,7 @@ navigation, quantum-inspired optimisation benchmarks, ML model governance, post-
 A separate controller console injects laboratory faults and sees hidden reference truth that the
 pilot console never receives.
 
-**Release archive:** `release/PRISM-LAB_V1.0_FULL_SOURCE.zip` (SHA-256 in the adjacent `.sha256` file) contains the complete source tree, migrations, scripts, documentation, screenshots and executed test reports. It is built from the repository's tracked files only, so it never contains `node_modules`, build output, runtime data, credential files or `.env` files.
+**Release archive:** `python3 scripts/build_release_zip.py` writes `release/PRISM-LAB_V1.0_FULL_SOURCE.zip` and its SHA-256 (the ZIP itself is not committed to git). It contains the complete source tree, migrations, scripts, documentation, screenshots and executed test reports. It is built from the repository's tracked files only, so it never contains `node_modules`, build output, runtime data, credential files or `.env` files.
 
 > **What PRISM-LAB is not.** It is not an aircraft system, not certified, not approved by any
 > defence or aviation authority (including DRDO), and makes no claim of operational readiness,
