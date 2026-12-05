@@ -344,6 +344,15 @@ def run_method(method: str, inst: dict[str, Any], seed: int, limit_s: float, par
             "peak_memory_kb": peak / 1024, "iterations": int(iters), "solution": {"x": x.astype(int).tolist()}, "extra": extra}
 
 
+def _ci95(v: np.ndarray) -> list[float] | None:
+    """Two-sided 95 % Student-t confidence interval of the mean (None for fewer than 2 runs)."""
+    if len(v) < 2:
+        return None
+    from scipy import stats
+    h = float(stats.t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / math.sqrt(len(v)))
+    return [float(v.mean()) - h, float(v.mean()) + h]
+
+
 def summarise(rows: list[dict[str, Any]], reference: float | None, reference_kind: str) -> dict[str, Any]:
     by: dict[str, list] = {}
     for r in rows:
@@ -358,7 +367,7 @@ def summarise(rows: list[dict[str, Any]], reference: float | None, reference_kin
         out[m] = {"family": METHODS[m]["family"], "version": METHODS[m]["version"], "runs": len(rs),
                   "objective_best": float(obj.min()), "objective_mean": float(obj.mean()), "objective_std": float(obj.std(ddof=1)) if len(rs) > 1 else 0.0,
                   "wall_ms_mean": float(wt.mean()), "wall_ms_std": float(wt.std(ddof=1)) if len(rs) > 1 else 0.0,
-                  "wall_ms_median": float(np.median(wt)), "cpu_ms_mean": float(np.mean([r["cpu_time_ms"] for r in rs])),
+                  "wall_ms_median": float(np.median(wt)), "wall_ms_ci95": _ci95(wt), "objective_ci95": _ci95(obj), "cpu_ms_mean": float(np.mean([r["cpu_time_ms"] for r in rs])),
                   "preprocessing_ms_mean": float(np.mean([r["preprocessing_ms"] for r in rs])),
                   "peak_memory_kb_max": float(max(r["peak_memory_kb"] for r in rs)), "feasibility_rate": f_rate,
                   "reference_hit_rate": hits,

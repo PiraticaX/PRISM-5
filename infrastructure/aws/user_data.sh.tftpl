@@ -1,0 +1,59 @@
+#!/bin/bash
+# Bootstraps the PRISM-LAB demonstration host. Secrets are read from SSM at boot and written only to a
+# root-owned 0600 env file; they are never echoed to the console log.
+set -euo pipefail
+dnf install -y docker postgresql16
+systemctl enable --now docker
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64" -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod 0755 /usr/local/lib/docker/cli-plugins/docker-compose
+install -d -m 0700 /opt/prism
+umask 077
+DBPW=$(aws ssm get-parameter --region ${region} --with-decryption --name "${ssm_prefix}/db_password" --query Parameter.Value --output text)
+KSK=$(aws ssm get-parameter --region ${region} --with-decryption --name "${ssm_prefix}/keystore_key" --query Parameter.Value --output text)
+cat > /opt/prism/.env <<ENV
+PRISM_DB_PASSWORD=$DBPW
+PRISM_KEYSTORE_KEY=$KSK
+PRISM_DEPLOYMENT_PROFILE=aws-demo
+PRISM_ENVIRONMENT=aws-demonstration
+PRISM_BIND=0.0.0.0
+PRISM_PORT=8000
+ENV
+unset DBPW KSK
+cat > /opt/prism/docker-compose.yml <<'YML'
+name: prism-lab
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment: {POSTGRES_DB: prism, POSTGRES_USER: prism, POSTGRES_PASSWORD: "$${PRISM_DB_PASSWORD}"}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U prism -d prism"], interval: 5s, retries: 20}
+  app:
+    image: ${image_uri}
+    restart: unless-stopped
+    depends_on: {db: {condition: service_healthy}}
+    environment:
+      PRISM_DATABASE_URL: "postgresql+psycopg://prism:$${PRISM_DB_PASSWORD}@db:5432/prism"
+      PRISM_KEYSTORE_KEY: "$${PRISM_KEYSTORE_KEY}"
+      PRISM_DEPLOYMENT_PROFILE: aws-demo
+      PRISM_ENVIRONMENT: aws-demonstration
+      PRISM_TRUSTED_PROXIES: "10.42.0.0/16"
+    volumes: [storage:/var/lib/prism/storage]
+    ports: ["8000:8000"]
+volumes: {pgdata: {}, storage: {}}
+YML
+REG=$(echo "${image_uri}" | cut -d/ -f1)
+aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin "$REG" >/dev/null
+cd /opt/prism && docker compose --env-file .env up -d
+# nightly backup to the encrypted bucket
+cat > /etc/cron.daily/prism-backup <<CRON
+#!/bin/bash
+set -euo pipefail
+T=\$(date -u +%Y%m%dT%H%M%SZ)
+cd /opt/prism
+docker compose exec -T db pg_dump -U prism -Fc prism > /var/tmp/prism-\$T.dump
+aws s3 cp --region ${region} /var/tmp/prism-\$T.dump s3://${bucket}/db/prism-\$T.dump --sse aws:kms
+rm -f /var/tmp/prism-\$T.dump
+CRON
+chmod 0700 /etc/cron.daily/prism-backup

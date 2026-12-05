@@ -1,0 +1,279 @@
+{
+  "measured_at": "2026-12-05T02:43:30.873Z",
+  "data_type": "MEASURED",
+  "hardware": {
+    "cpus": 4,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "memory_mb": 16869,
+    "platform": "linux 6.18.44-fc-v1252"
+  },
+  "workload": "one running SCN-DEMO-01 experiment at 10 Hz with recording; single browser client; server and browser on the same host",
+  "results": {
+    "api_latency": {
+      "snapshot": {
+        "n": 40,
+        "mean_ms": 7.347053399999981,
+        "p50_ms": 6.625923999999941,
+        "p95_ms": 11.11825299999964,
+        "max_ms": 11.407557000000452
+      },
+      "status": {
+        "n": 40,
+        "mean_ms": 5.419316200000003,
+        "p50_ms": 5.114134999999806,
+        "p95_ms": 7.562481999999363,
+        "max_ms": 10.606722999999874
+      },
+      "observations": {
+        "n": 40,
+        "mean_ms": 6.264028349999944,
+        "p50_ms": 5.660375000000386,
+        "p95_ms": 9.592201999999816,
+        "max_ms": 9.67685900000015
+      }
+    },
+    "layout": [
+      {
+        "viewport": "1920x1080",
+        "path": "/",
+        "shell_ready_ms": 137,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 30.900000000023283,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "1920x1080",
+        "path": "/cockpit",
+        "shell_ready_ms": 482,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 12,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "1920x1080",
+        "path": "/control",
+        "shell_ready_ms": 100,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 33.29999999993015,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "1920x1080",
+        "path": "/sense",
+        "shell_ready_ms": 88,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 16.899999999906868,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "1920x1080",
+        "path": "/validation",
+        "shell_ready_ms": 102,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 19.5,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "2560x1440",
+        "path": "/",
+        "shell_ready_ms": 154,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 31.899999999906868,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "2560x1440",
+        "path": "/cockpit",
+        "shell_ready_ms": 569,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 29.599999999976717,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "2560x1440",
+        "path": "/control",
+        "shell_ready_ms": 113,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 41,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "2560x1440",
+        "path": "/sense",
+        "shell_ready_ms": 120,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 30.099999999976717,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "2560x1440",
+        "path": "/validation",
+        "shell_ready_ms": 84,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 15.5,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "3840x2160",
+        "path": "/",
+        "shell_ready_ms": 129,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 36.20000000006985,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "3840x2160",
+        "path": "/cockpit",
+        "shell_ready_ms": 480,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 14.29999999993015,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "3840x2160",
+        "path": "/control",
+        "shell_ready_ms": 139,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 64.80000000004657,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "3840x2160",
+        "path": "/sense",
+        "shell_ready_ms": 125,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 29.099999999976717,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "3840x2160",
+        "path": "/validation",
+        "shell_ready_ms": 107,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 31.199999999953434,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "3440x1440",
+        "path": "/",
+        "shell_ready_ms": 115,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 31.199999999953434,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "3440x1440",
+        "path": "/cockpit",
+        "shell_ready_ms": 473,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 27,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "3440x1440",
+        "path": "/control",
+        "shell_ready_ms": 117,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 46.5,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "3440x1440",
+        "path": "/sense",
+        "shell_ready_ms": 95,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 18.099999999976717,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "3440x1440",
+        "path": "/validation",
+        "shell_ready_ms": 85,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 12.5,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "1600x1000",
+        "path": "/",
+        "shell_ready_ms": 117,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 31.199999999953434,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "1600x1000",
+        "path": "/cockpit",
+        "shell_ready_ms": 450,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 12.699999999953434,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "1600x1000",
+        "path": "/control",
+        "shell_ready_ms": 97,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 25.5,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "1600x1000",
+        "path": "/sense",
+        "shell_ready_ms": 88,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 12.400000000023283,
+        "transfer_kb": 1
+      },
+      {
+        "viewport": "1600x1000",
+        "path": "/validation",
+        "shell_ready_ms": 90,
+        "overflow_x": false,
+        "dom_content_loaded_ms": 17,
+        "transfer_kb": 1
+      }
+    ],
+    "cockpit_render": {
+      "animation_frames_per_s": 57.735336423206284,
+      "status_strip": "DISPLAY 10.0 Hz",
+      "note": "headless Chromium, software rendering"
+    },
+    "runtime": {
+      "tick_hz": 10,
+      "perf": {
+        "tick_ms_mean": 2.367666622430181,
+        "tick_ms_p95": 3.733591000047909,
+        "jitter_ms_p95": 0.22911919693342492,
+        "overruns": 1,
+        "tick_hz": 10,
+        "subscribers": 1,
+        "hub_dropped": 0,
+        "host_cpu_pct": 7.4,
+        "process_rss_mb": 365.498368
+      },
+      "recording": {
+        "enabled": true,
+        "frames_expected": 534,
+        "frames_written": 534,
+        "frame_completeness_pct": 100,
+        "write_failures": {
+          "frames": 0,
+          "observations": 0,
+          "events": 0
+        },
+        "records_written": {
+          "frames": 534,
+          "observations": 12601,
+          "events": 4
+        },
+        "blob_bytes": {
+          "LAB-IMG": 442368,
+          "LAB-VIB": 273920
+        },
+        "failing": false
+      }
+    }
+  },
+  "experiment_id": "EXP-2AA5616FA7"
+}

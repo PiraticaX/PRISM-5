@@ -1,0 +1,50 @@
+# PRISM-LAB local / offline stack: PostgreSQL 16 + application image.
+# Usage:  cp .env.example .env  (then set PRISM_DB_PASSWORD and PRISM_KEYSTORE_KEY)
+#         docker compose up -d --build
+#         docker compose run --rm app bootstrap-admin --username admin
+# The UI is then at http://localhost:8000
+name: prism-lab
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: prism
+      POSTGRES_USER: prism
+      POSTGRES_PASSWORD: ${PRISM_DB_PASSWORD:?set PRISM_DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prism -d prism"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+  app:
+    build:
+      context: .
+      dockerfile: deployment/docker/Dockerfile
+      args:
+        PRISM_BUILD_ID: ${PRISM_BUILD_ID:-compose-local}
+    image: prism-lab:1.0.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PRISM_DATABASE_URL: postgresql+psycopg://prism:${PRISM_DB_PASSWORD}@db:5432/prism
+      PRISM_KEYSTORE_KEY: ${PRISM_KEYSTORE_KEY:-}
+      PRISM_DEPLOYMENT_PROFILE: ${PRISM_DEPLOYMENT_PROFILE:-offline}
+      PRISM_ENVIRONMENT: ${PRISM_ENVIRONMENT:-laboratory}
+      PRISM_ALLOWED_ORIGINS: ${PRISM_ALLOWED_ORIGINS:-http://localhost:8000}
+      PRISM_SIM_TICK_HZ: ${PRISM_SIM_TICK_HZ:-10}
+    volumes:
+      - storage:/var/lib/prism/storage
+    ports:
+      - "${PRISM_BIND:-127.0.0.1}:${PRISM_PORT:-8000}:8000"
+    networks: [internal]
+volumes:
+  pgdata:
+  storage:
+networks:
+  internal:

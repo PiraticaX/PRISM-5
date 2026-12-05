@@ -1,0 +1,34 @@
+/* Tactical Monochrome V2.0 — approved palette (FDD §4). Do not add colours. */
+:root {
+  --carbon-black: #101310;      /* background 65% */
+  --armour-graphite: #1B211E;   /* surfaces / panels */
+  --gunmetal: #303833;          /* dividers, structure */
+  --military-olive: #78866B;    /* brand accent, selection (3%) */
+  --instrument-white: #E1E6DC;  /* primary text, instrumentation */
+  --muted-titanium: #929C94;    /* metadata, secondary */
+  --nominal-green: #79B98A;     /* verified nominal */
+  --caution-amber: #D9AD54;     /* degraded / review required */
+  --critical-red: #D95151;      /* critical confirmed */
+
+  --bg: var(--carbon-black);
+  --surface: var(--armour-graphite);
+  --border: var(--gunmetal);
+  --accent: var(--military-olive);
+  --text: var(--instrument-white);
+  --text-2: var(--muted-titanium);
+  --nominal: var(--nominal-green);
+  --caution: var(--caution-amber);
+  --critical: var(--critical-red);
+
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* DIN 1451 is not redistributable; Barlow Semi Condensed (OFL) is the documented substitute. */
+  --font-din: "Barlow Semi Condensed", "DIN 1451", "DIN Alternate", var(--font-sans);
+  --radius: 2px;
+  --control-min: 36px;
+}
+
+/* Chart series palette (plots only; validated categorical set for the dark surface:
+   lightness band, chroma, CVD ΔE ≥ 12.8 adjacent, normal-vision ΔE ≥ 23.7, contrast ≥ 3:1).
+   Status colours are never reused as series colours. */
+:root { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #9887ef; --series-single: var(--instrument-white); }

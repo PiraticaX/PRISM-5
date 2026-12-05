@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+var/
+.env
+.env.*
+!.env.example
+*_creds.json
+*.zip
+.git
+frontend/test-results
+frontend/playwright-report
+infrastructure/aws/.terraform
+documentation/source

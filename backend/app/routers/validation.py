@@ -52,7 +52,7 @@ def summary(p: Principal = Depends(require("validation.view")), db: Session = De
             "preflight": startup.LAST,
             "recent_live_checks": [row(v) for v in db.execute(select(ValidationResult).where(ValidationResult.subject_type == "system")
                                                               .order_by(ValidationResult.id.desc()).limit(50)).scalars()],
-            "note": "Suite results are produced by running the automated tests (see TEST_PLAN.md); absent files mean the suite has not been run "
+            "note": "Suite results are produced by running the automated tests (see documentation/TEST_REPORT.md §How to run); absent files mean the suite has not been run "
                     "in this deployment."}
 
 

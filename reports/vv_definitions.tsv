@@ -1,0 +1,26 @@
+Test ID	Test	Acceptance condition
+VV-001	User authentication	Authorised access works
+VV-002	Role separation	Unauthorised actions rejected
+VV-003	Scenario creation	Configuration persists
+VV-004	Scenario validation	Invalid configuration detected
+VV-005	Simulation initialisation	Approved configuration loads
+VV-006	Dual-console state	Same run identity
+VV-007	Pause/resume	Valid transitions
+VV-008	Recording	Evidence captured
+VV-009	Missing data	Labelled missing
+VV-010	Invalid record	Rejected or quarantined
+VV-011	Stale observation	Correct status
+VV-012	Conflicting evidence	Explicit conflict
+VV-013	Model evaluation	Exact version linked
+VV-014	Unapproved model	Activation blocked
+VV-015	QIO comparison	Comparable research results
+VV-016	Valid signature	Verification succeeds
+VV-017	Modified artifact	Modification rejected
+VV-018	Audit recording	Events preserved
+VV-019	Replay	Recorded experiment reviewed
+VV-020	Backup recovery	Approved test data restored
+VV-021	Offline operation	Required features without internet
+VV-022	Service interruption	Failure explicitly reported
+VV-023	Evidence export	Required manifests included
+VV-024	Version verification	Release identifiable
+VV-025	UI accessibility	Warnings not colour-only
