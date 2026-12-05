@@ -142,7 +142,7 @@ def test_fuel_estimates_labelled(exp):
         assert f["endurance"]["data_type"] == "ESTIMATED" and f["at_scenario_end"]["data_type"] == "PREDICTED"
     for s in snap["subsystems"].values():
         if s:
-            assert s["data_type"] in ("SIMULATED_OBSERVATION", "MEASURED", "UNAVAILABLE")
+            assert s["data_type"] in ("SIMULATED_OBSERVATION", "MEASURED", "UNAVAILABLE", "NOT_APPLICABLE")
 
 
 @pytest.mark.vv("VV-009")

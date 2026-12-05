@@ -167,6 +167,17 @@ class GenericAircraftModel:
         self._init_traffic(int(tr.get("count", 0)), int(tr.get("seed", seed + 7)))
         self.fuel_used_kg = 0.0
         self.fuel_leaked_kg = 0.0
+        # Release 1.1: fictional world, weather and laboratory-condition effects (attached by the runtime).
+        self.world = None             # world.terrain.World
+        self.weather = None           # world.weather.WeatherField
+        self.local_wx: dict[str, Any] | None = None
+        self.terrain_contact = False
+        self.terrain_contacts = 0
+        self.ins_rng = np.random.default_rng(seed + 313)   # separate stream: release 1.0 runs stay bit-identical
+        self.ins_drift = [0.0, 0.0]
+        self.lab: dict[str, Any] = {"gnss_noise_mult": 1.0, "gnss_bias_m": 0.0, "gnss_outage": False, "rf_snr_loss_db": 0.0,
+                                    "rf_latency_ms": 0.0, "relay_outage": False, "tiles_unavailable": set(),
+                                    "transponder_off": set(), "notice_feed_outage": False}
 
     # ------------------------------------------------------------------ traffic
     def _init_traffic(self, n: int, seed: int) -> None:
@@ -245,6 +256,9 @@ class GenericAircraftModel:
 
         # Turbulence: Ornstein-Uhlenbeck gust states scaled by configured severity.
         sev = TURBULENCE_LEVELS.get(str(self.env.get("turbulence", "light")), 0.35)
+        if self.weather is not None and self.weather.enabled:
+            self.local_wx = self.weather.local(s.x_m, s.y_m, s.alt_m, self.t, atm["T"] - 273.15)
+            sev = float(self.local_wx["turbulence"])
         tau = 1.2
         for i, scale in enumerate((2.0, 0.8, 1.6)):
             s.gust[i] += (-s.gust[i] / tau) * dt + sev * scale * math.sqrt(2 * dt / tau) * float(self.rng.normal())
@@ -294,6 +308,21 @@ class GenericAircraftModel:
         s.x_m += (s.tas_ms * math.cos(gamma) * math.sin(h) - wind_ms * math.sin(wind_dir)) * dt
         s.y_m += (s.tas_ms * math.cos(gamma) * math.cos(h) - wind_ms * math.cos(wind_dir)) * dt
         s.alt_m += s.vs_ms * dt
+        if self.world is not None:
+            te = self.world.elevation_at(s.x_m, s.y_m)
+            # Laboratory simplification: the fictional aircraft is held 10 m above the surface and the contact is
+            # reported as an explicit simulation event (never hidden). No damage model exists.
+            if te is not None and s.alt_m < max(te, 0.0) + 10.0:
+                s.alt_m = max(te, 0.0) + 10.0
+                s.vs_ms = max(0.0, s.vs_ms)
+                if not self.terrain_contact:
+                    self.terrain_contacts += 1
+                self.terrain_contact = True
+            else:
+                self.terrain_contact = False
+        q_ins = 0.8 * math.sqrt(dt)  # INS horizontal drift: random walk 0.8 m/sqrt(s) per axis (declared)
+        self.ins_drift[0] += float(self.ins_rng.normal(0, q_ins))
+        self.ins_drift[1] += float(self.ins_rng.normal(0, q_ins))
 
         self._step_engines(dt, thrusts, atm)
         self._step_fuel(dt)
@@ -380,9 +409,30 @@ class GenericAircraftModel:
 
     def environment_truth(self) -> dict[str, float]:
         atm = self.atmosphere()
+        if self.local_wx is not None and self.weather is not None and self.weather.enabled:
+            return {"OAT": atm["T"] - 273.15, "PS": atm["p"] / 100.0, "VIS": float(self.local_wx["visibility_km"]),
+                    "PRECIP": float(self.local_wx["precip_mmh"])}
         return {"OAT": atm["T"] - 273.15, "PS": atm["p"] / 100.0,
                 "VIS": float(self.env.get("visibility_km", 20.0)),
                 "PRECIP": PRECIPITATION_LEVELS.get(str(self.env.get("precipitation", "none")), 0.0)}
+
+    # ------------------------------------------------------------------ release 1.1 truth getters
+    def terrain_below_m(self) -> float | None:
+        return None if self.world is None else self.world.elevation_at(self.s.x_m, self.s.y_m)
+
+    def nav_truth(self) -> dict[str, float]:
+        """True position (the reference). GNSS bias/extra noise and INS drift are sensor errors added by the sampler."""
+        s = self.s
+        return {"GNSS_X": s.x_m, "GNSS_Y": s.y_m, "GNSS_ALT": s.alt_m, "INS_X": s.x_m, "INS_Y": s.y_m}
+
+    def radio_altitude_ft(self) -> float | None:
+        te = self.terrain_below_m()
+        return None if te is None else (self.s.alt_m - max(te, 0.0)) / FT
+
+    def link_truth(self) -> dict[str, float]:
+        pr = float(self.local_wx["precip_mmh"]) if self.local_wx else PRECIPITATION_LEVELS.get(str(self.env.get("precipitation", "none")), 0.0)
+        return {"SNR": 24.0 - 0.15 * pr - float(self.lab.get("rf_snr_loss_db", 0.0)),
+                "LAT": 35.0 + float(self.lab.get("rf_latency_ms", 0.0))}
 
     def air_data_truth(self) -> dict[str, float]:
         s = self.s

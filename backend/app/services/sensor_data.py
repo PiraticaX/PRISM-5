@@ -75,7 +75,8 @@ def load_rows(eid: str, include_truth: bool, sources: set[str] | None = None, t_
     truth: dict[str, deque] = defaultdict(deque)
     if include_truth:
         for tr in _iter_jsonl(root / "truth.jsonl"):
-            truth[tr.get("observation_id")].append(tr)
+            if "observation_id" in tr:          # other truth records (e.g. traffic association) are not per-observation
+                truth[tr["observation_id"]].append(tr)
     rows = []
     for o in _iter_jsonl(root / "observations.jsonl"):
         sid = o.get("source_id")
@@ -266,6 +267,26 @@ def _fuel_balance_check(rows: list[dict[str, Any]]) -> dict[str, Any]:
                       f"loss means fuel disappears without passing the flow meters, e.g. a fuel-leak condition."}
 
 
+INS_DRIFT_RATE = 0.8    # m/sqrt(s): declared random-walk drift of the simulated INS (simulation/model.py)
+
+
+def _ins_drift_check(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """INS error must stay inside its declared random-walk envelope: |e(t)| <= 3 * sqrt(q^2 t + sigma^2)."""
+    name = "INS drift within declared random-walk bound (3 sigma envelope)"
+    pts = [(r["measurement_time_s"], r["error"], r["declared_sigma"] or 0.0) for r in rows
+           if r["source_id"] in ("NAV-INS.X", "NAV-INS.Y") and r["accepted"] and r["validity"] == "VALID"
+           and isinstance(r.get("error"), (int, float)) and not r["fault_labels"]]
+    if len(pts) < MIN_SAMPLES:
+        return {"id": "PHY-INS-DRIFT", "name": name, "result": "NOT_RUN", "detail": f"{len(pts)} clean INS samples (< {MIN_SAMPLES})."}
+    inside = [abs(e) <= 3.0 * math.sqrt(INS_DRIFT_RATE ** 2 * max(t, 0.0) + sg ** 2) for t, e, sg in pts]
+    frac = sum(inside) / len(pts)
+    worst = max(abs(e) / math.sqrt(INS_DRIFT_RATE ** 2 * max(t, 0.0) + sg ** 2) for t, e, sg in pts)
+    ok = frac >= 0.97
+    return {"id": "PHY-INS-DRIFT", "name": name, "result": "PASS" if ok else "FAIL", "n": len(pts),
+            "detail": f"{frac * 100:.1f}% of samples inside the 3-sigma envelope (pass >= 97%; samples of one random walk are "
+                      f"correlated, so the threshold is below the pointwise 99.7%); worst |error| / envelope sigma = {worst:.2f}."}
+
+
 def validate(eid: str, conditions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     rows = load_rows(eid, include_truth=True)
     by_src: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -287,6 +308,11 @@ def validate(eid: str, conditions: list[dict[str, Any]] | None = None) -> dict[s
         e = np.array([r["error"] for r in sorted(clean, key=lambda r: (r["measurement_time_s"], r["sequence_number"] or 0))])
         tv = np.array([r["truth_value"] for r in clean], dtype=float)
         sigma = float(SOURCE_INDEX[sid].sigma)
+        if SOURCE_INDEX[sid].extra.get("noise_model") == "random_walk":
+            per_source.append({**base, "result": "NOT_APPLICABLE",
+                               "reason": "Declared random-walk drift source: errors are not independent N(0, sigma) draws, so the "
+                                         "white-noise tests do not apply. Drift is checked against its declared bound instead."})
+            continue
         if _near_bound(sid, tv, sigma):
             per_source.append({**base, "result": "NOT_APPLICABLE",
                                "reason": "Truth lies within 4 sigma of the plausibility bound; out-of-range draws are rejected by "
@@ -310,7 +336,7 @@ def validate(eid: str, conditions: list[dict[str, Any]] | None = None) -> dict[s
                            "mean_error_sigma": round(float(np.mean(errs)), 2) if errs else None,
                            "rms_error_sigma": round(float(np.sqrt(np.mean(np.square(errs)))), 2) if errs else None})
 
-    physical = _redundancy_checks(rows, alpha) + [_alt_vs_check(rows), _fuel_balance_check(rows)]
+    physical = _redundancy_checks(rows, alpha) + [_alt_vs_check(rows), _fuel_balance_check(rows), _ins_drift_check(rows)]
     # Explain each physical inconsistency with the hidden anomaly labels (truth) of the sources it used.
     labels_by_src: dict[str, set[str]] = defaultdict(set)
     for r in rows:
@@ -319,7 +345,7 @@ def validate(eid: str, conditions: list[dict[str, Any]] | None = None) -> dict[s
                 labels_by_src[r["source_id"]].add(lab.split(":")[0])
             if r.get("sensor_anomaly"):
                 labels_by_src[r["source_id"]].add("CONDITION:" + r["sensor_anomaly"])
-    check_sources = {"PHY-ALT-VS": ["ADC-1.ALT", "ADC-1.VS"], "PHY-FUEL": ["FUEL-L.QTY", "FUEL-C.QTY", "FUEL-R.QTY", "FUEL-1.FF", "FUEL-2.FF"]}
+    check_sources = {"PHY-INS-DRIFT": ["NAV-INS.X", "NAV-INS.Y"], "PHY-ALT-VS": ["ADC-1.ALT", "ADC-1.VS"], "PHY-FUEL": ["FUEL-L.QTY", "FUEL-C.QTY", "FUEL-R.QTY", "FUEL-1.FF", "FUEL-2.FF"]}
     model_conds = sorted({c.get("kind") for c in (conditions or []) if c.get("kind")})
     for c in physical:
         srcs = check_sources.get(c["id"]) or [s.strip() for s in c["name"].replace("Redundant pair ", "").split(" vs ")]

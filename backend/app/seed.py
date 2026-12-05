@@ -30,9 +30,34 @@ def _scenarios() -> list[tuple[str, str, str, str, dict]]:
     coastal["seed"] = 20261205
     coastal["environment"].update({"terrain": "FT-COASTAL-02", "turbulence": "moderate", "precipitation": "light", "visibility_km": 6.0,
                                    "wind_speed_kt": 22.0})
+    def terrain(world, seed, alts, weather, env, init_xy):
+        c = default_config()
+        c["seed"] = seed
+        c["duration_s"] = 900
+        c["environment"].update({"terrain": world, **env})
+        c["aircraft"]["initial"].update({"altitude_m": alts[0], "x_m": init_xy[0], "y_m": init_xy[1]})
+        hdgs = [90.0, 90.0, 0.0, 270.0, 180.0, 90.0, 0.0, 270.0, 180.0]
+        c["flight_profile"] = [dict(seg, altitude_m=alts[i % len(alts)], heading_deg=hdgs[i]) for i, seg in enumerate(c["flight_profile"])]
+        c["weather"] = weather
+        return c
+    hi = terrain("FT-HIGHLANDS-02", 20261210, [3800.0, 4200.0, 3600.0, 3400.0],
+                 {"cells": 3, "kinds": ["shower", "fog_bank", "stratiform"], "valley_fog": True, "orographic": True},
+                 {"turbulence": "moderate", "wind_speed_kt": 28.0}, (-20000.0, -12000.0))
+    co = terrain("FT-COASTAL-PLATEAU-01", 20261211, [1800.0, 2400.0, 1500.0],
+                 {"cells": 4, "kinds": ["haze", "shower", "stratiform", "fog_bank"]},
+                 {"visibility_km": 12.0, "wind_speed_kt": 18.0}, (-15000.0, -15000.0))
+    ri = terrain("FT-RIVERINE-01", 20261212, [700.0, 900.0, 600.0],
+                 {"cells": 2, "kinds": ["fog_bank", "shower"], "valley_fog": True},
+                 {"time_of_day_h": 7.0, "visibility_km": 8.0}, (-18000.0, -10000.0))
     return [("SCN-DEMO-01", "WS-DEMO", "Generic training sortie (GRAM-1)", "Climb, cruise, turns and descent over fictional highland terrain.", base),
             ("SCN-DEMO-02", "WS-DEMO", "Coastal transit, moderate turbulence", "Fictional coastal terrain with light precipitation.", coastal),
-            ("SCN-TEST-01", "WS-TEST", "Fault-test baseline", "Shorter run used for laboratory fault-injection verification.", short)]
+            ("SCN-TEST-01", "WS-TEST", "Fault-test baseline", "Shorter run used for laboratory fault-injection verification.", short),
+            ("SCN-TERRAIN-01", "WS-DEMO", "Highland basin, dynamic weather", "Fictional procedural highland basin (FT-HIGHLANDS-02) with "
+             "showers, a fog bank and orographic cloud. Terrain awareness and resilience research only.", hi),
+            ("SCN-TERRAIN-02", "WS-DEMO", "Coastal plateau, haze and showers", "Fictional procedural coastal plateau (FT-COASTAL-PLATEAU-01) "
+             "with moving weather cells and neutral civil traffic.", co),
+            ("SCN-TERRAIN-03", "WS-DEMO", "Riverine plain, low level, valley fog", "Fictional procedural riverine plain (FT-RIVERINE-01) at "
+             "low level, so the radio altimeter is in range; early-morning valley fog.", ri)]
 
 
 def seed(db: Session) -> None:

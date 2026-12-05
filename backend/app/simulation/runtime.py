@@ -27,6 +27,7 @@ from . import advisories
 from .faults import FAULT_CASE_INDEX, ActiveFault, FaultInjector
 from .model import MODEL_ID, MODEL_VERSION, SUBSYSTEM_CONDITIONS, Condition, GenericAircraftModel
 from .recorder import Recorder
+from .situation import NavEstimator, TrafficSensing, terrain_awareness
 from .sources import NODES, REDUNDANCY_GROUPS, SOURCE_INDEX, SOURCES, FixtureGenerator, SourceDef
 from .validation import SCHEMA_VERSION, Validator, compute_mac
 
@@ -104,6 +105,26 @@ class ExperimentRuntime:
         self.tick_hz = tick_hz
         self.dt = 1.0 / tick_hz
         self.model = GenericAircraftModel(config, self.seed)
+        # Release 1.1: fictional world + deterministic weather attached to the model (TR-01, TR-05)
+        from ..world import terrain as wt
+        from ..world import weather as ww
+        env_cfg = config.get("environment", {})
+        spec = env_cfg.get("terrain_spec") or (wt.builtin_spec(env_cfg["terrain"]) if env_cfg.get("terrain") in wt.BUILTIN_WORLDS else None)
+        self.world = wt.build(spec) if spec else None
+        self.model.world = self.world
+        self.model.weather = ww.WeatherField(self.model.env, config.get("weather"), self.world, self.seed)
+        self.nav_estimator = NavEstimator()
+        self.traffic_sensing = TrafficSensing(self.seed)
+        self.nav: dict[str, Any] = {"mode": "UNAVAILABLE", "data_type": "UNAVAILABLE"}
+        self.terrain_aw: dict[str, Any] = {"status": "UNAVAILABLE", "data_type": "UNAVAILABLE"}
+        self.was_in_contact = False
+        # Release 1.1 timing observability (TR-10, TR-11): measured on this host, monotonic clock, milliseconds
+        self.mono0 = time.perf_counter()
+        self.wall0 = time.time()
+        self.lat = {k: collections.deque(maxlen=2000) for k in ("capture_to_ingest", "ingest_to_validated", "validated_to_fusion",
+                                                                 "fusion_to_send", "transport", "render", "total_server", "end_to_end")}
+        self.client_reports: dict[str, dict[str, Any]] = {}
+        self._tick_cap_mono = None
         self.fixtures = FixtureGenerator(self.seed)
         self.noise = np.random.default_rng(self.seed + 17)
         enabled = set(config.get("sources", {}).get("enabled") or [s.id for s in SOURCES])
@@ -154,6 +175,8 @@ class ExperimentRuntime:
         self.tick_count = 0
         self.env_revision = 1
         self.bookmarks: list[dict[str, Any]] = []
+        self.not_applicable: dict[str, str] = {}     # source -> reason (no sample scheduled by design)
+        self.suppressed: dict[str, str] = {}         # source -> reason (sample due but not delivered)
         self.proc = psutil.Process(os.getpid())
         self.proc.cpu_percent(None)
         psutil.cpu_percent(None)
@@ -275,16 +298,20 @@ class ExperimentRuntime:
         m = self.model
         m.step(self.dt)
         t = m.t
+        self._tick_cap_mono = time.perf_counter()
         self._planned_actions(t)
         self._update_faults(t)
         raw = self._sample(t)
         delivered = self.faults.apply(raw, t, self.node_of, self.plausible)
         retained: list[dict[str, Any]] = []
+        last_validated = None
         for rec in delivered:
             tags = rec.pop("_fault_tags", [])
             corrupt = rec.pop("_corrupt_mac", False)
             truth_v = rec.pop("_truth", None)
             sensor_anomaly = rec.pop("_sensor_anomaly", None)
+            cap = rec.pop("_cap", None)
+            ingest = time.perf_counter()
             sd = SOURCE_INDEX[rec["source_id"]]
             if "mac" not in rec:
                 rec["mac"] = compute_mac(self.node_keys[sd.node], rec)
@@ -292,6 +319,13 @@ class ExperimentRuntime:
                 rec["mac"] = "0" * 96
             rec["received_at"] = round(t, 4)
             res = self.validator.validate(rec, t)
+            validated = time.perf_counter()
+            last_validated = validated
+            if cap is not None:
+                self.lat["capture_to_ingest"].append((ingest - cap) * 1000.0)
+                rec["_timing"] = {"capture_ms": round((cap - self.mono0) * 1000.0, 3), "ingest_ms": round((ingest - self.mono0) * 1000.0, 3),
+                                  "validated_ms": round((validated - self.mono0) * 1000.0, 3)}
+            self.lat["ingest_to_validated"].append((validated - ingest) * 1000.0)
             self._account(rec, res, tags, t)
             if self.recorder and rec.get("source_id") in self.sources:
                 self.recorder.write("truth", {
@@ -304,6 +338,9 @@ class ExperimentRuntime:
                 retained.append(self._envelope(rec, res, "quarantine" if not res["accepted"] else "non-valid"))
         self._update_status(t)
         self._update_conflicts(t)
+        self._situation(t)
+        if last_validated is not None:
+            self.lat["validated_to_fusion"].append((time.perf_counter() - last_validated) * 1000.0)
         self.tick_count += 1
         if self.tick_count % max(1, int(round(self.tick_hz / 2))) == 0:
             self._fuel_balance_sample(t)
@@ -315,6 +352,25 @@ class ExperimentRuntime:
         self.tick_ms.append(dur)
         if dur > self.dt * 1000.0:
             self.overruns += 1
+
+    def _situation(self, t: float) -> None:
+        """Release 1.1 pilot situation products, computed from observations only (TR-12, TR-13, TR-20, TR-21)."""
+        m = self.model
+        self.nav = self.nav_estimator.update(self)
+        ins = {g: self._instrument(g) for g in ("ALT", "HDG", "VS") if g in INSTRUMENT_GROUPS}
+        self.terrain_aw = terrain_awareness(self, self.nav, ins)
+        obs = self.traffic_sensing.step(self, self.nav, m.local_wx)
+        if self.recorder and obs:
+            for o in obs:
+                self.recorder.write("tracks", {k: v for k, v in o.items() if k != "_truth"} | {"data_type": "SIMULATED_OBSERVATION"})
+                self.recorder.write("truth", {"stream": "traffic_association", "t": o["t"], "source": o["source"],
+                                              "truth_traffic_id": o["_truth"], "data_type": "SIMULATED_REFERENCE"})
+        if m.terrain_contact and not self.was_in_contact:
+            self._emit("simulation", "SIMULATION_TERRAIN_CONTACT",
+                       "Simulation terrain-contact limit reached: the simplified model holds the aircraft 10 m above the fictional "
+                       "terrain. This is a simulation boundary, not a modelled outcome.", severity="warning",
+                       data={"contacts": m.terrain_contacts})
+        self.was_in_contact = m.terrain_contact
 
     def _planned_actions(self, t: float) -> None:
         while self.planned_faults and self.planned_faults[0]["at_s"] <= t:
@@ -334,10 +390,22 @@ class ExperimentRuntime:
     def _sample(self, t: float) -> list[dict[str, Any]]:
         out = []
         cond_drift = self.model.cond("STRUCT_GAUGE_DRIFT")
+        lab = self.model.lab
         for sid, sd in self.sources.items():
             if t + 1e-9 < self.next_due[sid]:
                 continue
             self.next_due[sid] = max(self.next_due[sid] + sd.period_s, t - sd.period_s)
+            avail = sd.availability(self.model) if sd.availability is not None else None
+            if avail is not None and avail.startswith("NOT_APPLICABLE"):
+                # no sample is scheduled by design (e.g. above sensor range): not expected, not missing
+                self.not_applicable[sid] = avail.split(":", 1)[1]
+                continue
+            self.not_applicable.pop(sid, None)
+            if avail is not None:                   # SUPPRESSED: due but not delivered -> counts as expected, becomes MISSING
+                self.expected_records += 1
+                self.suppressed[sid] = avail.split(":", 1)[1]
+                continue
+            self.suppressed.pop(sid, None)
             # Expected = scheduled emission slots (faults drop records after this point), so accepted
             # can never exceed expected and availability stays within 0-100 %.
             self.expected_records += 1
@@ -355,6 +423,12 @@ class ExperimentRuntime:
                 if sid == "STRUCT.STRAIN" and cond_drift:
                     v += cond_drift.intensity * 4.0 * cond_drift.progress(t)
                     sensor_anomaly = "STRUCT_GAUGE_DRIFT"
+                elif sd.extra.get("noise_model") == "random_walk":      # INS: declared random-walk drift is sensor error
+                    v += self.model.ins_drift[0 if sid.endswith(".X") else 1]
+                elif sid.startswith("NAV-GNSS.") and (lab["gnss_noise_mult"] != 1.0 or lab["gnss_bias_m"]):
+                    v += (lab["gnss_noise_mult"] - 1.0) * float(self.noise.normal(0, sd.sigma))
+                    v += lab["gnss_bias_m"] * {"NAV-GNSS.X": 1.0, "NAV-GNSS.Y": 0.6, "NAV-GNSS.ALT": 0.3}[sid]
+                    sensor_anomaly = "GNSS_DEGRADATION"
             elif sid.startswith("CMP."):
                 h = self._host(t)
                 v = {"CMP.CPU": h["cpu"], "CMP.MEM": h["mem"],
@@ -375,7 +449,7 @@ class ExperimentRuntime:
                    "coordinate_frame": sd.coordinate_frame, "validity": "UNKNOWN",
                    "uncertainty_reference": f"UNC-{sid}-sigma={sd.sigma}", "calibration_reference": sd.calibration_reference,
                    "payload_reference": payload_ref,
-                   "_truth": truth_v, "_sensor_anomaly": sensor_anomaly}
+                   "_truth": truth_v, "_sensor_anomaly": sensor_anomaly, "_cap": time.perf_counter()}
             out.append(rec)
         return out
 
@@ -388,6 +462,9 @@ class ExperimentRuntime:
                     "rejection_reasons": res["rejection_reasons"], "processing_history": res["processing_history"],
                     "payload": {"value": rec.get("value") if isinstance(rec.get("value"), (int, float, type(None))) else str(rec.get("value"))},
                     "retained_reason": reason})
+        if rec.get("_timing"):
+            env["timing"] = rec["_timing"]
+            env["payload"]["timing_ms"] = rec["_timing"]
         if env["schema_version"] is None:
             env["schema_version"] = "?"
         if env["source_type"] is None:
@@ -457,7 +534,14 @@ class ExperimentRuntime:
 
     def _update_status(self, t: float) -> None:
         for sid, sd in self.sources.items():
+            if sid in self.not_applicable:
+                self._set_status(sid, "NOT_APPLICABLE", t)
+                continue
             last = self.last_accept_t[sid]
+            if self.status.get(sid) == "NOT_APPLICABLE" and (last is None or t - last > sd.freshness_s):
+                self.last_accept_t[sid] = last = t    # restart the freshness clock when the source becomes applicable
+                if sid not in self.latest:
+                    continue
             if last is None:
                 if t > sd.freshness_s + 0.5:
                     self._set_status(sid, "MISSING", t)
@@ -466,6 +550,8 @@ class ExperimentRuntime:
                 rj = self.last_rejected.get(sid)
                 # records are arriving but every recent one was rejected as invalid: INVALID, not MISSING
                 self._set_status(sid, "INVALID" if rj is not None and t - rj <= sd.freshness_s else "MISSING", t)
+                continue
+            if sid not in self.latest:
                 continue
             lv = self.latest[sid]
             st = lv["validity"]
@@ -855,7 +941,48 @@ class ExperimentRuntime:
         ages = [self.model.t - self.latest[s]["measurement_time"] for s in usable]
         return {"value": value, "unit": unit, "validity": validity, "data_type": "DERIVED" if len(usable) > 1 else "SIMULATED_OBSERVATION",
                 "sources": usable, "observation_ids": [self.latest[s]["observation_id"] for s in usable], "age_s": round(max(ages), 2),
-                "flags": ["SINGLE_SOURCE"] if len(usable) == 1 and len(sids) > 1 else []}
+                "flags": ["SINGLE_SOURCE"] if len(usable) == 1 and len(sids) > 1 else [],
+                "fusion": self._fusion(grp, usable, validity)}
+
+    def _fusion(self, grp: str, usable: list[str], validity: str) -> dict[str, Any]:
+        """Live conservative fusion (TR-13): inverse-variance only when sources agree and are time-aligned;
+        otherwise the fused value is WITHHELD (never silently averaged into a single number)."""
+        sds = [SOURCE_INDEX[s] for s in usable]
+        circ = bool(sds[0].extra.get("circular"))
+        assumptions = ["independent errors with the declared sigma", "sources time-aligned within one sample period",
+                       "no common-mode error (not verifiable from these observations)"]
+        if validity == "CONFLICTING":
+            return {"method": "WITHHELD", "value": None, "reason": "redundant sources disagree beyond tolerance", "assumptions": assumptions,
+                    "data_type": "UNAVAILABLE"}
+        if len(usable) == 1:
+            sd = sds[0]
+            return {"method": "SINGLE_SOURCE", "value": self.latest[usable[0]]["value"], "sigma": sd.sigma,
+                    "contributions": {usable[0]: 1.0}, "assumptions": assumptions[:1], "data_type": "SIMULATED_OBSERVATION",
+                    "note": "no redundancy available: no cross-check is possible"}
+        times = [self.latest[s]["measurement_time"] for s in usable]
+        skew = max(times) - min(times)
+        tol = max(sd.period_s for sd in sds) + 1e-6
+        if skew > tol:
+            return {"method": "WITHHELD", "value": None, "reason": f"time misalignment {skew:.2f} s exceeds {tol:.2f} s",
+                    "time_skew_s": round(skew, 3), "assumptions": assumptions, "data_type": "UNAVAILABLE"}
+        w = [1.0 / max(sd.sigma, 1e-6) ** 2 for sd in sds]
+        sw = sum(w)
+        vals = [self.latest[s]["value"] for s in usable]
+        if circ:
+            ref = vals[0]
+            rel = [((v - ref + 180.0) % 360.0) - 180.0 for v in vals]
+            fused = (ref + sum(wi * r for wi, r in zip(w, rel)) / sw) % 360.0
+            resid = [(((v - fused + 180.0) % 360.0) - 180.0) for v in vals]
+        else:
+            fused = sum(wi * v for wi, v in zip(w, vals)) / sw
+            resid = [v - fused for v in vals]
+        sigma = math.sqrt(1.0 / sw)
+        nres = [r / sd.sigma if sd.sigma else None for r, sd in zip(resid, sds)]
+        return {"method": "INVERSE_VARIANCE", "value": fused, "sigma": round(sigma, 4),
+                "contributions": {s: round(wi / sw, 4) for s, wi in zip(usable, w)},
+                "residuals": {s: round(r, 4) for s, r in zip(usable, resid)},
+                "normalized_residuals": {s: (None if n is None else round(n, 3)) for s, n in zip(usable, nres)},
+                "time_skew_s": round(skew, 3), "assumptions": assumptions, "data_type": "ESTIMATE"}
 
     def _single(self, sid: str) -> dict[str, Any]:
         sd = self.sources.get(sid)
@@ -863,6 +990,9 @@ class ExperimentRuntime:
             return {"value": None, "validity": "UNKNOWN", "unit": "", "data_type": "UNAVAILABLE", "reason": "source disabled"}
         st = self.status.get(sid, "UNKNOWN")
         lv = self.latest.get(sid)
+        if st == "NOT_APPLICABLE":
+            return {"value": None, "unit": sd.unit, "validity": "NOT_APPLICABLE", "data_type": "NOT_APPLICABLE", "source_id": sid,
+                    "reason": self.not_applicable.get(sid), "age_s": None}
         if st == "MISSING" or lv is None:
             return {"value": None, "unit": sd.unit, "validity": "MISSING" if lv is None or st == "MISSING" else st,
                     "data_type": "UNAVAILABLE", "source_id": sid, "last_observation_id": lv["observation_id"] if lv else None,
@@ -926,11 +1056,17 @@ class ExperimentRuntime:
             "instruments": ins, "subsystems": subs, "fuel": fuel, "sources": sources, "quality": quality,
             "environment": {"configured": dict(m.env), "revision": self.env_revision,
                             "observed": {k: subs.get(f"ENV.{k}") for k in ("OAT", "PS", "VIS", "PRECIP")}},
-            "position": {"x_m": round(m.s.x_m, 1), "y_m": round(m.s.y_m, 1), "alt_m": round(m.s.alt_m, 1),
-                         "data_type": "SIMULATED_REFERENCE",
-                         "note": "Fictional-frame position used for rendering the synthetic environment."},
+            "position": {"x_m": self.nav.get("x_m"), "y_m": self.nav.get("y_m"),
+                         "alt_m": None if ins["ALT"].get("value") is None else round(ins["ALT"]["value"] * 0.3048, 1),
+                         "sigma_m": self.nav.get("sigma_m"), "mode": self.nav.get("mode"),
+                         "data_type": "ESTIMATE" if self.nav.get("x_m") is not None else "UNAVAILABLE",
+                         "note": "Navigation estimate from simulated GNSS/INS observations (fictional frame); not reference truth."},
+            "navigation": self.nav,
+            "terrain_awareness": self.terrain_aw,
+            "weather": self._weather_view(subs),
+            "timing": self._timing_view(),
             "autopilot": self._autopilot(m.target()),
-            "traffic": [{k: (round(v, 1) if isinstance(v, float) else v) for k, v in tf.items() if k != "turn_dps"} for tf in m.traffic],
+            "traffic": self.traffic_sensing.products(self, self.nav),
             "advisories": [{k: b[k] for k in ("receipt_id", "title", "severity", "advisory_category", "advisory_type", "subsystem",
                                                "sim_time_s", "explanation", "independent_validation", "model_id", "model_version",
                                                "missing_information", "data_quality_limitations", "evidence_ids")}
@@ -945,8 +1081,25 @@ class ExperimentRuntime:
             "bookmarks": self.bookmarks[-20:],
             "controller": {"faults": [self._fault_result(f, "active" if f.active(m.t) else ("cleared" if f.ended else "pending"))
                                       for f in self.faults.faults[-30:]],
-                           "truth": m.truth_snapshot()},
+                           "truth": {**m.truth_snapshot(),
+                                     "traffic": [{k: (round(v, 1) if isinstance(v, float) else v) for k, v in tf.items() if k != "turn_dps"}
+                                                 for tf in m.traffic],
+                                     "weather_reference": m.weather.reference(m.t) if m.weather is not None else None,
+                                     "weather_local": m.local_wx,
+                                     "terrain_below_m": m.terrain_below_m(),
+                                     "terrain_contacts": m.terrain_contacts,
+                                     "ins_drift_m": [round(d, 2) for d in m.ins_drift],
+                                     "lab_conditions": {k: (sorted(v) if isinstance(v, set) else v) for k, v in m.lab.items()},
+                                     "nav_error_m": (None if self.nav.get("x_m") is None else
+                                                     round(math.hypot(self.nav["x_m"] - m.s.x_m, self.nav["y_m"] - m.s.y_m), 1)),
+                                     "data_type": "REFERENCE_TRUTH"}},
         }
+        if self._tick_cap_mono is not None:
+            total = (time.perf_counter() - self._tick_cap_mono) * 1000.0
+            self.lat["total_server"].append(total)
+            frame["timing"]["frame_server_ms"] = round(total, 3)
+            self._tick_cap_mono = None
+        frame["timing"]["frame_built_mono_ms"] = round((time.perf_counter() - self.mono0) * 1000.0, 3)
         self.last_frame = frame
         # Events are delivered with the next frame built after they occur, including events emitted between
         # ticks by API calls (flight commands, traffic, bookmarks); clear only once a frame has carried them.
@@ -963,6 +1116,84 @@ class ExperimentRuntime:
                                                 "pilot_visible": True, "data": {"failures": self.recorder.failures}})
                         self.sink.event(self.exp_id, self.new_events[-1])
         return frame
+
+    def _weather_view(self, subs: dict[str, Any]) -> dict[str, Any]:
+        """Pilot weather picture: observations, a derived turbulence index, an icing proxy (ESTIMATE) and the relay forecast."""
+        m = self.model
+        obs = {k: subs.get(f"ENV.{k}") for k in ("OAT", "VIS", "PRECIP")}
+        obs["QNH"] = subs.get("GND-WX.QNH")
+        nz = [v for (_, v, st) in list(self.history.get("STRUCT.NZ", []))[-50:] if st == "VALID"]
+        turb = ({"value": round(float(np.std(nz)), 3), "unit": "g (std dev of normal load factor, last 5 s)", "data_type": "DERIVED",
+                 "class": "LIGHT" if np.std(nz) < 0.15 else ("MODERATE" if np.std(nz) < 0.35 else "SEVERE"),
+                 "basis": "derived from STRUCT.NZ observations"}
+                if len(nz) >= 20 else {"value": None, "data_type": "UNAVAILABLE", "reason": "fewer than 20 valid STRUCT.NZ samples"})
+        oat, vis, pr = (obs[k] or {} for k in ("OAT", "VIS", "PRECIP"))
+        if oat.get("value") is None or (vis.get("value") is None and pr.get("value") is None):
+            icing = {"status": "UNAVAILABLE", "data_type": "UNAVAILABLE", "reason": "OAT or moisture observations unavailable"}
+        else:
+            moist = (pr.get("value") or 0.0) > 0.2 or (vis.get("value") is not None and vis["value"] < 2.0)
+            band = -15.0 <= oat["value"] <= 2.0
+            icing = {"status": "POSSIBLE" if (moist and band) else "NOT_INDICATED", "data_type": "ESTIMATE",
+                     "basis": "OAT in -15..+2 C with visible moisture (precipitation > 0.2 mm/h or visibility < 2 km)",
+                     "limitation": "laboratory proxy only; not an icing detection or certified icing model (KL-27)"}
+        fc = (m.weather.forecast(m.t, self.noise) if m.weather is not None
+              else {"status": "NOT_APPLICABLE", "data_type": "NOT_APPLICABLE", "reason": "no weather field"})
+        return {"observed": obs, "turbulence_index": turb, "icing_proxy": icing, "forecast": fc,
+                "dynamic": bool(m.weather is not None and m.weather.enabled)}
+
+    def latency_summary(self) -> dict[str, Any]:
+        """Measured latency per stage on this host (ms), with a 40 ms laboratory budget verdict (TR-11)."""
+        out: dict[str, Any] = {}
+        for k, dq in self.lat.items():
+            v = list(dq)
+            out[k] = ({"n": len(v), "p50": round(float(np.percentile(v, 50)), 3), "p95": round(float(np.percentile(v, 95)), 3),
+                       "p99": round(float(np.percentile(v, 99)), 3), "max": round(max(v), 3)}
+                      if len(v) >= 5 else {"n": len(v), "status": "NOT_MEASURED", "reason": "fewer than 5 samples"})
+        e2e = out.get("end_to_end", {})
+        srv = out.get("total_server", {})
+        basis = e2e if "p95" in e2e else srv
+        verdict = "NOT_MEASURED" if "p95" not in basis else ("WITHIN" if basis["p95"] <= 40.0 else "EXCEEDED")
+        return {"stages": out, "budget_ms": 40.0, "budget_label": "laboratory budget, not a claim",
+                "verdict": verdict, "verdict_basis": ("end_to_end p95 (client reports)" if "p95" in e2e else
+                                                      "total_server p95 only (no client reports yet)" if "p95" in srv else None),
+                "dropped_frames": hub.dropped, "out_of_order": self.counters["out_of_order"],
+                "clients": {k: {kk: vv for kk, vv in r.items() if kk != "raw"} for k, r in self.client_reports.items()},
+                "clock": "server stamps use a monotonic clock relative to experiment start; client offsets estimated from round trips"}
+
+    def _timing_view(self) -> dict[str, Any]:
+        if self.frame_seq % 10 == 1 or not hasattr(self, "_lat_cache"):
+            self._lat_cache = self.latency_summary()
+        c = self._lat_cache
+        return {"budget_ms": 40.0, "verdict": c["verdict"], "verdict_basis": c["verdict_basis"],
+                "p95_ms": {k: v.get("p95") for k, v in c["stages"].items()}, "budget_label": c["budget_label"],
+                "data_type": "MEASURED"}
+
+    def client_timing(self, client_id: str, report: dict[str, Any]) -> dict[str, Any]:
+        """Record a client-side timing report (TR-10). Values are client measurements; offset is an estimate."""
+        warnings = []
+        for k in ("transport_ms", "render_ms", "end_to_end_ms"):
+            v = report.get(k)
+            if v is not None:
+                if v < 0:
+                    warnings.append(f"{k} negative ({v:.1f} ms): client/server clock skew; sample discarded")
+                    continue
+                self.lat[k[:-3]].append(float(v))
+        off, rtt = report.get("clock_offset_ms"), report.get("rtt_ms")
+        if off is not None and rtt is not None and abs(off) > max(5.0, rtt / 2):
+            warnings.append(f"clock offset {off:.1f} ms exceeds half the round trip ({rtt / 2:.1f} ms): stage times across hosts are unreliable")
+        rec = {"client_id": client_id, "sim_time_s": round(self.model.t, 3), "received_mono_ms": round((time.perf_counter() - self.mono0) * 1000.0, 3),
+               **{k: report.get(k) for k in ("frame_seq", "transport_ms", "render_ms", "end_to_end_ms", "clock_offset_ms", "rtt_ms", "fps")},
+               "warnings": warnings, "data_type": "MEASURED"}
+        self.client_reports[client_id] = rec
+        if len(self.client_reports) > 20:
+            self.client_reports.pop(next(iter(self.client_reports)))
+        if self.recorder:
+            self.recorder.write("timing", rec)
+        return rec
+
+    def record_send(self, built_mono_ms: float | None) -> None:
+        if built_mono_ms is not None:
+            self.lat["fusion_to_send"].append((time.perf_counter() - self.mono0) * 1000.0 - built_mono_ms)
 
     def _publish(self, frame: dict[str, Any]) -> None:
         hub.publish(self.exp_id, frame)

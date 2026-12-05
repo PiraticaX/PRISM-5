@@ -24,7 +24,17 @@ def test_dual_console_same_run_identity_and_truth_isolation(client, users):
         _ws_frame(wp), _ws_frame(wc)  # initial snapshot
         ctl.post(f"/api/experiments/{eid}/conditions", json={"kind": "ENG1_EGT_RISE", "intensity": 0.5})
         step(ctl, eid, 3)
-        fp, fc = _ws_frame(wp), _ws_frame(wc)
+        # frames published while paused may still be queued: read until the stepped frame (condition present) arrives
+        fc = _ws_frame(wc)
+        for _ in range(60):
+            if fc["controller"]["truth"]["conditions"]:
+                break
+            fc = _ws_frame(wc)
+        fp = _ws_frame(wp)
+        for _ in range(60):
+            if fp["seq"] >= fc["seq"]:
+                break
+            fp = _ws_frame(wp)
     assert fp["experiment_id"] == fc["experiment_id"] == eid
     assert fp["seq"] == fc["seq"] and fp["sim_time_s"] == fc["sim_time_s"]
     assert "controller" not in fp and "controller" in fc

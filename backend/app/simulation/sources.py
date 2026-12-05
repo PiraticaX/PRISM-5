@@ -38,6 +38,9 @@ class SourceDef:
     description: str = ""
     coordinate_frame: str = "none"
     extra: dict[str, Any] = field(default_factory=dict)
+    # Release 1.1: availability(model) -> None (available), "NOT_APPLICABLE:<reason>" (no sample is scheduled, e.g. radio
+    # altimeter above its range) or "SUPPRESSED:<reason>" (a sample is due but not delivered, e.g. relay outage -> MISSING).
+    availability: Callable[[GenericAircraftModel], str | None] | None = None
 
     @property
     def period_s(self) -> float:
@@ -132,6 +135,44 @@ for k, name, unit, sig, rng, rate in (("OAT", "Outside air temperature", "degC",
                                        ("PRECIP", "Precipitation rate", "mm/h", 0.2, (0, 200), 0.5)):
     _add(f"ENV.{k}", name, "environment", "environment", "NODE-ENV", rate, unit, sig, rng,
          (lambda kk: (lambda m: m.environment_truth()[kk]))(k))
+# ---------------------------------------------------------------- release 1.1 generic sources (fictional, abstract)
+def _gnss_avail(m: GenericAircraftModel) -> str | None:
+    return "SUPPRESSED:GNSS outage (laboratory condition)" if m.lab.get("gnss_outage") else None
+
+
+def _ralt_avail(m: GenericAircraftModel) -> str | None:
+    h = m.radio_altitude_ft()
+    if h is None:
+        return "NOT_APPLICABLE:no terrain surface (outside the fictional world)"
+    return "NOT_APPLICABLE:above 2500 ft radio-altimeter range" if h > 2500.0 else None
+
+
+def _relay_avail(m: GenericAircraftModel) -> str | None:
+    return "SUPPRESSED:fictional weather relay outage (laboratory condition)" if m.lab.get("relay_outage") else None
+
+
+for k, sig, name in (("X", 4.0, "east position"), ("Y", 4.0, "north position"), ("ALT", 6.0, "altitude")):
+    _add(f"NAV-GNSS.{k}", f"Generic satellite navigation receiver — {name}", "navigation", "navigation", "NODE-NAV", 5, "m", sig,
+         (-60000, 60000) if k != "ALT" else (-1000, 20000), (lambda kk: (lambda m: m.nav_truth()[f"GNSS_{kk}"]))(k),
+         coordinate_frame="FICT-LTP-ENU", availability=_gnss_avail,
+         description="Abstract GNSS position in the fictional local frame (no constellation, no signal model). Noise N(0, sigma); "
+                     "laboratory conditions can add noise, bias or an outage.")
+for k, name in (("X", "east position"), ("Y", "north position")):
+    _add(f"NAV-INS.{k}", f"Generic inertial navigation — {name}", "navigation", "navigation", "NODE-NAV", 10, "m", 1.0,
+         (-60000, 60000), (lambda kk: (lambda m: m.nav_truth()[f"INS_{kk}"]))(k), coordinate_frame="FICT-LTP-ENU",
+         extra={"noise_model": "random_walk", "drift_m_per_sqrt_s": 0.8},
+         description="Abstract inertial position: truth + random-walk drift (0.8 m/sqrt(s) per axis) + N(0, 1 m).")
+_add("RALT", "Generic radio altimeter — height above terrain", "navigation", "flight", "NODE-RALT", 10, "ft", 5.0, (-50, 2600),
+     lambda m: m.radio_altitude_ft() or 0.0, availability=_ralt_avail, critical=False,
+     description="Abstract height above the fictional terrain surface, 0-2500 ft; NOT_APPLICABLE above range.")
+_add("RF-1.SNR", "Generic laboratory data link — signal-to-noise ratio", "rf", "communications", "NODE-RF", 2, "dB", 0.8, (-20, 60),
+     lambda m: m.link_truth()["SNR"], description="Abstract link quality (no waveform or content). Rain fade 0.15 dB per mm/h.")
+_add("RF-1.LAT", "Generic laboratory data link — one-way latency", "rf", "communications", "NODE-RF", 2, "ms", 3.0, (0, 5000),
+     lambda m: m.link_truth()["LAT"], description="Abstract link latency; laboratory conditions add delay.")
+_add("GND-WX.QNH", "Fictional weather relay FT-WX-RELAY-01 — QNH broadcast", "environment", "ground-services", "NODE-GND", 0.5, "hPa",
+     0.1, (900, 1100), lambda m: float(m.env.get("qnh_hpa", 1013.25)), availability=_relay_avail,
+     description="QNH broadcast by the fictional civil weather relay; MISSING during a relay outage condition.")
+
 # Host computer (MEASURED, not synthetic)
 _add("CMP.CPU", "Host CPU utilisation", "computing", "computing", "NODE-COMPUTE", 1, "%", 0.0, (0, 100), None,
      source_type="measured-host", description="Measured with psutil from the machine running PRISM-LAB.")

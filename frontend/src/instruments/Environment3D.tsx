@@ -72,7 +72,7 @@ export function Environment3D({ frame, terrainId }: { frame: any; terrainId?: st
   useEffect(() => {
     const s = st.current; if (!s.scene || !frame) return;
     const p = frame.position; const hdg = frame.instruments?.HDG?.value; const pitch = frame.instruments?.PITCH?.value ?? 0; const roll = frame.instruments?.ROLL?.value ?? 0;
-    if (p) {
+    if (p && p.x_m != null && p.y_m != null && p.alt_m != null) {
       s.own.position.set(p.x_m, p.alt_m, -p.y_m);
       if (hdg != null) s.own.rotation.set(0, 0, 0), s.own.rotateY(-(hdg * Math.PI) / 180 + Math.PI), s.own.rotateX((pitch * Math.PI) / 180), s.own.rotateZ((-roll * Math.PI) / 180);
       const h = ((hdg ?? 0) * Math.PI) / 180;
@@ -91,7 +91,7 @@ export function Environment3D({ frame, terrainId }: { frame: any; terrainId?: st
     (frame.traffic ?? []).forEach((t: any, i: number) => {
       let m = s.traffic.children[i] as THREE.Mesh;
       if (!m) { m = new THREE.Mesh(new THREE.OctahedronGeometry(40), new THREE.MeshBasicMaterial({ color: 0xe1e6dc, wireframe: true })); s.traffic.add(m); }
-      m.position.set(t.x_m, t.alt_m, -t.y_m);
+      m.position.set(t.x_m, t.alt_m ?? p?.alt_m ?? 0, -t.y_m);
     });
   }, [frame, view]);
 

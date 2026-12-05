@@ -10,6 +10,7 @@ State machine (illegal transitions are rejected with HTTP 409):
 """
 from __future__ import annotations
 
+import copy
 import base64
 import hashlib
 import json
@@ -303,7 +304,13 @@ def command(db: Session, p, exp_id: str, cmd: str, args: dict[str, Any] | None =
             detail["recording"] = f"DISABLED: {msg}"
         ws = db.get(Workspace, e.workspace_id)
         from .models_registry import load_active_health_model
-        rt = ExperimentRuntime(e.id, e.config, e.seed, sink(), rec_dir, health_model=load_active_health_model(db),
+        from . import terrain_svc
+        run_cfg = copy.deepcopy(e.config)
+        envc = run_cfg.setdefault("environment", {})
+        tspec = terrain_svc.resolve(db, envc.get("terrain", ""), envc.get("terrain_revision"))  # 404 if unregistered: explicit
+        envc["terrain_spec"] = tspec
+        detail["terrain"] = {"world_id": tspec["world_id"], "revision": tspec["revision"], "spec_hash": tspec["spec_hash"]}
+        rt = ExperimentRuntime(e.id, run_cfg, e.seed, sink(), rec_dir, health_model=load_active_health_model(db),
                                workspace_kind=ws.kind if ws else "demonstration", tick_hz=settings.sim_tick_hz)
         if rec_dir is None:
             rt._emit("system", "RECORDING_UNAVAILABLE", f"Recording not available: {detail.get('recording', 'disabled by configuration')}",
@@ -494,7 +501,10 @@ def _write_recording_manifest(db: Session, e: Experiment, rt: ExperimentRuntime,
                 "streams": {"frames.jsonl": "role-filtered on replay; contains controller truth (restricted)",
                             "observations.jsonl": "every ingested record with validation outcome",
                             "events.jsonl": "experiment timeline events",
-                            "truth.jsonl": "restricted: reference truth value and fault labels per observation (truth.view only)",
+                            "truth.jsonl": "restricted: reference truth value and fault labels per observation, and traffic "
+                                           "associations (truth.view only)",
+                            "tracks.jsonl": "abstract neutral-traffic sensing observations (cooperative, range-bearing, visual)",
+                            "timing.jsonl": "client timing reports (transport, render, end-to-end, clock offset)",
                             "lab_img.u8": "LAB-IMG raw 64x64 uint8 payloads (offset+length in payload_reference)",
                             "lab_vib.f32": "LAB-VIB raw float32 blocks", "observations.parquet": "columnar copy of observations"}}
     mbytes = crypto.canonical_json(manifest)

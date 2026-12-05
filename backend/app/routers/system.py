@@ -35,6 +35,13 @@ def ready():
     return {"status": "ready"}
 
 
+@router.get("/time")
+def server_time():
+    """Server clock for client offset estimation (NTP-style: offset = server - (t_send + t_recv) / 2)."""
+    import time as _t
+    return {"wall_time": _t.time(), "monotonic_s": _t.monotonic(), "clock": "server wall clock (UTC epoch seconds)"}
+
+
 @router.get("/version")
 def version():
     return {"name": APP_NAME, "subtitle": APP_SUBTITLE, "version": APP_VERSION, "build_id": settings.build_id,

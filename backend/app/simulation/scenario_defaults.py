@@ -8,6 +8,10 @@ from .faults import FAULT_CASE_INDEX
 from .model import PRECIPITATION_LEVELS, SUBSYSTEM_CONDITIONS, TURBULENCE_LEVELS
 from .sources import NODES, SOURCE_INDEX, SOURCES
 from .terrain import TERRAINS
+import re
+
+WORLD_ID_RE = re.compile(r"^FT-[A-Z0-9][A-Z0-9-]{2,40}$")
+WEATHER_KINDS = ("shower", "stratiform", "fog_bank", "haze")
 
 CONFIG_SCHEMA_VERSION = "1.0"
 
@@ -73,13 +77,39 @@ def validate_environment(env: dict[str, Any], partial: bool = False) -> list[str
         errs.append(f"environment.turbulence must be one of {sorted(TURBULENCE_LEVELS)}")
     elif "turbulence" not in env and not partial:
         errs.append("environment.turbulence is required")
-    if "terrain" in env and env["terrain"] not in TERRAINS:
-        errs.append(f"environment.terrain must be an approved fictional terrain: {sorted(TERRAINS)}")
+    if "terrain" in env and env["terrain"] not in TERRAINS and not (isinstance(env["terrain"], str) and WORLD_ID_RE.match(env["terrain"])):
+        errs.append(f"environment.terrain must be a fictional terrain world id (FT-...); built-in: {sorted(TERRAINS)}")
     elif "terrain" not in env and not partial:
         errs.append("environment.terrain is required")
-    unknown = set(env) - set(ENV_LIMITS) - {"precipitation", "turbulence", "terrain"}
+    if "terrain_revision" in env and (not isinstance(env["terrain_revision"], int) or env["terrain_revision"] < 1):
+        errs.append("environment.terrain_revision must be a positive integer")
+    unknown = set(env) - set(ENV_LIMITS) - {"precipitation", "turbulence", "terrain", "terrain_revision", "terrain_spec"}
     if unknown:
         errs.append(f"unknown environment fields: {sorted(unknown)}")
+    return errs
+
+
+def validate_weather(w: Any) -> list[str]:
+    """Optional release 1.1 dynamic-weather block. Absent -> static release 1.0 weather."""
+    if w is None:
+        return []
+    if not isinstance(w, dict):
+        return ["weather must be an object"]
+    errs = []
+    unknown = set(w) - {"cells", "kinds", "seed", "valley_fog", "orographic"}
+    if unknown:
+        errs.append(f"unknown weather fields: {sorted(unknown)}")
+    c = w.get("cells", 0)
+    if not isinstance(c, int) or isinstance(c, bool) or not 0 <= c <= 12:
+        errs.append("weather.cells must be an integer 0-12")
+    k = w.get("kinds")
+    if k is not None and (not isinstance(k, list) or not k or any(x not in WEATHER_KINDS for x in k)):
+        errs.append(f"weather.kinds must be a non-empty list drawn from {list(WEATHER_KINDS)}")
+    if "seed" in w and (not isinstance(w["seed"], int) or w["seed"] < 0):
+        errs.append("weather.seed must be a non-negative integer")
+    for b in ("valley_fog", "orographic"):
+        if b in w and not isinstance(w[b], bool):
+            errs.append(f"weather.{b} must be boolean")
     return errs
 
 
@@ -158,6 +188,10 @@ def validate_config(cfg: dict[str, Any]) -> dict[str, Any]:
             errs.append(f"subsystem_conditions[{i}].kind unknown")
         if not isinstance(pc.get("intensity"), (int, float)) or not 0 < pc["intensity"] <= 1:
             errs.append(f"subsystem_conditions[{i}].intensity must be in (0, 1]")
+    errs += validate_weather(cfg.get("weather"))
+    nav_off = [s for s in ("NAV-GNSS.X", "NAV-GNSS.Y", "NAV-INS.X", "NAV-INS.Y") if s not in en]
+    if nav_off:
+        warns.append(f"navigation sources disabled (position estimate and terrain awareness may be UNAVAILABLE): {nav_off}")
     if not isinstance(cfg.get("recording", {}).get("enabled"), bool):
         errs.append("recording.enabled must be boolean")
     return {"valid": not errs, "errors": errs, "warnings": warns}

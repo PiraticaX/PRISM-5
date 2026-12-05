@@ -298,6 +298,42 @@ class BookmarkIn(BaseModel):
     sim_time_s: float | None = Field(default=None, ge=0)
 
 
+class TimingIn(BaseModel):
+    client_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$")
+    frame_seq: int | None = Field(default=None, ge=0)
+    transport_ms: float | None = Field(default=None, ge=-60000, le=60000)
+    render_ms: float | None = Field(default=None, ge=-60000, le=60000)
+    end_to_end_ms: float | None = Field(default=None, ge=-60000, le=60000)
+    clock_offset_ms: float | None = Field(default=None, ge=-3.6e6, le=3.6e6)
+    rtt_ms: float | None = Field(default=None, ge=0, le=60000)
+    fps: float | None = Field(default=None, ge=0, le=1000)
+
+
+@router.post("/{eid}/timing")
+def client_timing(eid: str, body: TimingIn, p: Principal = Depends(require("cockpit.view", "experiment.view", any_of=True)),
+                  db: Session = Depends(get_db)):
+    """Client-side timing report (TR-10). Recorded to the experiment timing stream; values are client measurements."""
+    _exp(db, eid, p)
+    rt = svc.runtime(eid)
+    if rt is None:
+        raise ApiError(409, "RUNTIME_NOT_ATTACHED", "No live runtime is attached to this experiment.")
+    with rt.lock:
+        return rt.client_timing(f"{p.id}:{body.client_id}", body.model_dump())
+
+
+@router.get("/{eid}/latency")
+def latency(eid: str, p: Principal = Depends(require("cockpit.view", "experiment.view", any_of=True)), db: Session = Depends(get_db)):
+    """Measured stage latency (p50/p95/p99, ms) against the 40 ms laboratory budget (TR-11). Not a performance claim."""
+    _exp(db, eid, p)
+    rt = svc.runtime(eid)
+    if rt is None:
+        raise ApiError(409, "RUNTIME_NOT_ATTACHED", "No live runtime is attached to this experiment.")
+    with rt.lock:
+        out = rt.latency_summary()
+    out["experiment_id"] = eid
+    return out
+
+
 @router.post("/{eid}/bookmarks")
 def bookmark(eid: str, body: BookmarkIn, p: Principal = Depends(require("experiment.bookmark")), db: Session = Depends(get_db)):
     e = _exp(db, eid, p)
@@ -562,7 +598,12 @@ async def stream(ws: WebSocket, eid: str):
                     await ws.send_json({"type": "ended", "experiment_id": eid})
                     await asyncio.sleep(3)
                 continue
-            await ws.send_text(json.dumps(filter_frame(frame, perms), default=str))
+            out = dict(filter_frame(frame, perms))
+            out["ws_send_wall"] = time.time()          # server wall clock at send (client estimates offset via /api/system/time)
+            rtn = svc.runtime(eid)
+            if rtn is not None:
+                rtn.record_send((frame.get("timing") or {}).get("frame_built_mono_ms"))
+            await ws.send_text(json.dumps(out, default=str))
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
