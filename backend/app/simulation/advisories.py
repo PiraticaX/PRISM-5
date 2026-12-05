@@ -13,9 +13,9 @@ from typing import Any, Callable
 from .model import NOMINAL_RANGES
 
 ENGINE_ID = "prism-advisory-rules"
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.1.0"
 CHECKER_ID = "prism-independent-check"
-CHECKER_VERSION = "1.0.0"
+CHECKER_VERSION = "1.1.0"
 
 USABLE = ("VALID", "DEGRADED")
 
@@ -36,6 +36,10 @@ class Draft:
     params: dict[str, Any] = field(default_factory=dict)
     model_id: str = ENGINE_ID
     model_version: str = ENGINE_VERSION
+    evidence_class: str = "VALIDATED_OBSERVATIONS"
+    assumptions: list[str] = field(default_factory=list)
+    projection: dict[str, Any] | None = None
+    options: list[str] = field(default_factory=list)
 
 
 def _ev(view, sid: str) -> dict[str, Any] | None:
@@ -194,6 +198,11 @@ def evaluate(view) -> list[Draft]:
     for r in RULES:
         drafts.extend(r(view))
     drafts.extend(view.model_drafts)
+    from . import situation_advisories as sa
+    drafts.extend(sa.evaluate(view))
+    for d in drafts:
+        if not d.options:
+            d.options = list(sa.DEFAULT_OPTIONS.get(d.category, []))
     return drafts
 
 
@@ -206,6 +215,13 @@ def independent_check(d: Draft, nominal_key_of: dict[str, str | None]) -> dict[s
     res = "INSUFFICIENT_EVIDENCE"
     detail = ""
     ev = [e for e in d.evidence if e]
+    from . import situation_advisories as sa
+    if d.advisory_type in sa.TYPES:
+        try:
+            res, detail = sa.independent_check(d)
+        except Exception as exc:
+            res, detail = "INSUFFICIENT_EVIDENCE", f"checker could not evaluate evidence: {type(exc).__name__}"
+        return {"result": res, "checker": CHECKER_ID, "checker_version": CHECKER_VERSION, "detail": detail}
     try:
         if d.advisory_type == "MEASUREMENT_INCONSISTENCY":
             vals = [e["value"] for e in ev if isinstance(e.get("value"), (int, float))]

@@ -50,7 +50,7 @@ def test_own_audit_scope(users):
 def test_version_identifiable(client, users):
     from app import APP_VERSION
     from app.services.startup import EXPECTED_SCHEMA
-    assert APP_VERSION == "1.1.0" and EXPECTED_SCHEMA == "0002_terrain_revisions"
+    assert APP_VERSION == "1.1.0" and EXPECTED_SCHEMA == "0003_advisory_extensions"
     v = client.get("/api/system/version").json()
     assert v["version"] == APP_VERSION and v["build_id"] and v["classification"].startswith("LAB-SYNTHETIC")
     deps = users["visitor"].get("/api/system/deployments").json()

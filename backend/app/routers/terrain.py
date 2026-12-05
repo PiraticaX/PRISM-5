@@ -156,3 +156,68 @@ def profile(wid: str, x0: float, y0: float, x1: float, y1: float, samples: int =
         pts.append({"x_m": round(x, 1), "y_m": round(y, 1), "elevation_m": w.elevation_at(x, y), "safe_clearance_m": w.clearance_at(x, y),
                     "class": w.class_at(x, y)})
     return {"world_id": wid, "points": pts, "data_type": "DERIVED", "notice": NOTICE}
+
+
+class Waypoint(BaseModel):
+    x_m: float = Field(ge=-40000, le=40000)
+    y_m: float = Field(ge=-40000, le=40000)
+
+
+class RouteIn(BaseModel):
+    waypoints: list[Waypoint] = Field(min_length=2, max_length=20)
+    altitude_m: float = Field(ge=100, le=12000)
+    position_sigma_m: float = Field(default=50.0, ge=1, le=1000)
+    sim_time_s: float = Field(default=0.0, ge=0, le=86400)
+    revision: int | None = None
+
+
+@router.post("/worlds/{wid}/route-safety")
+def route_safety(wid: str, body: RouteIn, p: Principal = Depends(VIEW), db: Session = Depends(get_db)):
+    """TR-20 route-safety research check over FICTIONAL terrain: per-leg conservative terrain clearance (maximum terrain
+    within 3 sigma of each sample), published safe clearance, high-terrain zones and fictional restricted areas crossed.
+    Navigation research only: it plans nothing and recommends nothing beyond the stated clearance assessment."""
+    import math
+    from ..simulation.situation import _disc_max
+    w = _world(db, wid, body.revision)
+    r3 = min(3.0 * body.position_sigma_m, 3000.0)
+    legs, worst = [], None
+    for k in range(len(body.waypoints) - 1):
+        a, b = body.waypoints[k], body.waypoints[k + 1]
+        length = math.hypot(b.x_m - a.x_m, b.y_m - a.y_m)
+        n = max(2, min(400, int(length // 250) + 2))
+        lowest, at, msa_max = None, None, 0.0
+        for i in range(n):
+            f = i / (n - 1)
+            x, y = a.x_m + (b.x_m - a.x_m) * f, a.y_m + (b.y_m - a.y_m) * f
+            te = _disc_max(w, x, y, r3)
+            if te is None:
+                continue
+            c = body.altitude_m - te
+            msa_max = max(msa_max, w.clearance_at(x, y) or 0.0)
+            if lowest is None or c < lowest:
+                lowest, at = c, {"x_m": round(x, 0), "y_m": round(y, 0), "terrain_m": round(te, 1)}
+
+        def crosses(cx: float, cy: float, rad: float) -> bool:
+            dx, dy = b.x_m - a.x_m, b.y_m - a.y_m
+            L2 = dx * dx + dy * dy or 1.0
+            tt = max(0.0, min(1.0, ((cx - a.x_m) * dx + (cy - a.y_m) * dy) / L2))
+            return math.hypot(a.x_m + tt * dx - cx, a.y_m + tt * dy - cy) <= rad
+        areas = [z["id"] for z in w.zones["restricted_areas"] if crosses(z["x_m"], z["y_m"], z["radius_m"])
+                 and body.altitude_m <= z["ceiling_m"] and z["active_from_s"] <= body.sim_time_s]
+        high = [z["id"] for z in w.zones["high_terrain"] if crosses(z["x_m"], z["y_m"], z["half_size_m"] * 1.4142)]
+        assess = "UNAVAILABLE" if lowest is None else ("CLEAR" if lowest >= 300 else ("REVIEW" if lowest >= 150 else "CAUTION"))
+        if areas and assess == "CLEAR":
+            assess = "REVIEW"
+        legs.append({"leg": k + 1, "length_m": round(length, 0), "lowest_clearance_m": None if lowest is None else round(lowest, 1),
+                     "lowest_at": at, "max_published_safe_clearance_m": round(msa_max, 1), "below_safe_clearance": body.altitude_m < msa_max,
+                     "restricted_areas_crossed": areas, "high_terrain_zones_crossed": high, "assessment": assess})
+        rank = {"CLEAR": 0, "REVIEW": 1, "CAUTION": 2, "UNAVAILABLE": 3}
+        worst = assess if worst is None or rank[assess] > rank[worst] else worst
+    audit.record(db, actor_id=p.id, actor_role=p.role, action="terrain.route_safety_checked", resource_type="terrain_world", resource_id=wid,
+                 correlation_id=p.correlation_id, detail={"legs": len(legs), "altitude_m": body.altitude_m, "overall": worst})
+    return {"world_id": wid, "revision": w.spec["revision"], "altitude_m": body.altitude_m, "search_radius_m": r3, "legs": legs,
+            "overall": worst, "data_type": "DERIVED", "notice": NOTICE,
+            "basis": "per-leg minimum of (altitude - max terrain within 3 sigma); >= 300 m CLEAR, 150-300 m REVIEW, < 150 m CAUTION; "
+                     "crossing an active fictional restricted area below its ceiling raises CLEAR to REVIEW",
+            "limitations": ["fictional procedural terrain database", "weather is not considered by this check",
+                            "constant altitude per route; no climb or descent modelled"]}

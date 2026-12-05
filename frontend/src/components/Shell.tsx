@@ -12,6 +12,7 @@ export const NAV: NavItem[] = [
   { to: "/", label: "Command Centre", ico: "CC", perm: "system.view", grp: "Operate" },
   { to: "/cockpit", label: "PRISM-COCKPIT", ico: "CK", perm: "cockpit.view", grp: "Operate", console: "pilot" },
   { to: "/control", label: "PRISM-CONTROL", ico: "CT", perm: "experiment.control", grp: "Operate", console: "controller" },
+  { to: "/safety-controller", label: "Scenario Safety Controller", ico: "SA", perm: "truth.view", grp: "Operate", console: "controller" },
   { to: "/sense", label: "PRISM-SENSE", ico: "SE", perm: "data.view", grp: "Operate" },
   { to: "/vital", label: "PRISM-VITAL", ico: "VI", perm: "experiment.view", grp: "Operate" },
   { to: "/trust", label: "PRISM-TRUST", ico: "TR", perm: "experiment.view", grp: "Operate" },

@@ -68,7 +68,8 @@ def record(db: Session, *, actor_id: str, actor_role: str, action: str, resource
             event_id="AUD-" + uuid.uuid4().hex[:12].upper(), event_time=utcnow().replace(microsecond=(utcnow().microsecond // 1000) * 1000),
             actor_id=actor_id, actor_role=actor_role,
             actor_kind=actor_kind or ("system" if actor_id == "system" else "user"), workspace_id=workspace_id,
-            action=action, resource_type=resource_type, resource_id=resource_id, outcome=outcome,
+            action=action, resource_type=resource_type, outcome=outcome,
+            resource_id=(resource_id if resource_id is None or len(resource_id) <= 64 else resource_id[:61] + "..."),
             reason_code=reason_code, correlation_id=correlation_id, application_version=APP_VERSION,
             evidence_reference=evidence_reference, experiment_id=experiment_id, detail=_scrub(detail or {}),
             prev_hash=prev, record_hash="")

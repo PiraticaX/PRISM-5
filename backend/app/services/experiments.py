@@ -121,7 +121,8 @@ class DBSink(RuntimeSink):
                                    missing_information=rec["missing_information"],
                                    data_quality_limitations=rec["data_quality_limitations"], model_id=rec["model_id"],
                                    model_version=rec["model_version"], independent_validation=rec["independent_validation"],
-                                   explanation=rec["explanation"], uncertainty=rec["uncertainty"], record_hash=rec["record_hash"]))
+                                   explanation=rec["explanation"], uncertainty=rec["uncertainty"], record_hash=rec["record_hash"],
+                                   extensions=rec.get("extensions"), option_reviews=[]))
             db.flush()
             audit.record(db, actor_id="system", actor_role="system", action="receipt.generated", resource_type="decision_receipt",
                          resource_id=rec["receipt_id"], experiment_id=rec["experiment_id"], evidence_reference=rec["record_hash"][:48],

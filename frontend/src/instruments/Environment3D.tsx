@@ -9,7 +9,11 @@ export function Environment3D({ frame, terrainId }: { frame: any; terrainId?: st
   const st = useRef<any>({});
   const [err, setErr] = useState<string | null>(null);
   const [view, setView] = useState<"chase" | "top">("chase");
-  const tid = terrainId ?? frame?.environment?.configured?.terrain ?? "FT-HIGHLANDS-01";
+  const [lod, setLod] = useState<"L0" | "L1" | "L2">("L1");
+  const [loadMs, setLoadMs] = useState<number | null>(null);
+  const [meta, setMeta] = useState<any>(null);
+  const [fps, setFps] = useState<{ fps: number; p95: number } | null>(null);
+  const tid = terrainId ?? frame?.environment?.configured?.terrain ?? frame?.environment?.context?.terrain ?? "FT-HIGHLANDS-01";
 
   useEffect(() => {
     const el = host.current!;
@@ -32,41 +36,70 @@ export function Environment3D({ frame, terrainId }: { frame: any; terrainId?: st
     st.current = { renderer, scene, camera, own, traffic, hemi, sun };
     const resize = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); };
     const ro = new ResizeObserver(resize); ro.observe(el); resize();
-    let raf = 0; const loop = () => { renderer.render(scene, camera); raf = requestAnimationFrame(loop); }; loop();
+    // measured render rate (this browser): frames per second and p95 frame time over the last ~2 s
+    const ft: number[] = []; let last = performance.now(), lastRep = last;
+    let raf = 0; const loop = () => {
+      renderer.render(scene, camera); const now = performance.now(); ft.push(now - last); last = now; if (ft.length > 240) ft.shift();
+      if (now - lastRep > 1000 && ft.length > 10) { const b = [...ft].sort((x, y) => x - y); setFps({ fps: 1000 / (ft.reduce((a, c) => a + c, 0) / ft.length), p95: b[Math.floor(b.length * 0.95)] }); lastRep = now; }
+      raf = requestAnimationFrame(loop);
+    }; loop();
     return () => { cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); el.removeChild(renderer.domElement); };
   }, []);
 
-  // terrain
+  // terrain (release 1.1: fictional procedural worlds with level of detail L0/L1/L2, land-class colours and tree instances)
   useEffect(() => {
     const s = st.current; if (!s.scene) return;
     let cancelled = false;
-    fetch(`/api/terrain/${tid}/heightmap`, { headers: { Authorization: `Bearer ${tokenStore.get()}` } }).then(async (r) => {
-      if (!r.ok) throw new Error(`Terrain unavailable (HTTP ${r.status})`);
-      const grid = +(r.headers.get("X-Grid") ?? 193), ext = +(r.headers.get("X-Extent-M") ?? 80000);
-      const hm = new Float32Array(await r.arrayBuffer());
+    const hdr = { headers: { Authorization: `Bearer ${tokenStore.get()}` } };
+    const t0 = performance.now();
+    Promise.all([fetch(`/api/terrain/worlds/${tid}/elevation?lod=${lod}`, hdr), fetch(`/api/terrain/worlds/${tid}/classes?lod=${lod}`, hdr),
+      fetch(`/api/terrain/worlds/${tid}/trees?lod=${lod}`, hdr)]).then(async ([re, rc, rt]) => {
+      if (!re.ok) throw new Error(`Terrain unavailable (HTTP ${re.status})`);
+      const grid = +(re.headers.get("X-Grid") ?? 129), ext = +(re.headers.get("X-Extent-M") ?? 80000);
+      const hm = new Float32Array(await re.arrayBuffer());
+      const cls = rc.ok ? new Uint8Array(await rc.arrayBuffer()) : null;
+      const names = (rc.headers.get("X-Classes") ?? "").split(",");
+      const trees = rt.ok ? new Float32Array(await rt.arrayBuffer()) : new Float32Array(0);
       if (cancelled) return;
       const g = new THREE.PlaneGeometry(ext, ext, grid - 1, grid - 1);
       g.rotateX(-Math.PI / 2);
       const pos = g.attributes.position as THREE.BufferAttribute;
       const colors = new Float32Array(pos.count * 3);
       let lo = Infinity, hi = -Infinity; hm.forEach((v) => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
+      const PAL: Record<string, number[]> = { sea: [0.14, 0.2, 0.25], lake: [0.16, 0.23, 0.28], river: [0.18, 0.26, 0.3], forest: [0.17, 0.26, 0.17],
+        settlement: [0.42, 0.4, 0.36], barren: [0.45, 0.43, 0.38], ridge: [0.5, 0.5, 0.46], mountain: [0.58, 0.58, 0.55] };
       for (let i = 0; i < pos.count; i++) {
-        // plane vertex order: rows from +z (north) to -z; our heightmap row 0 = y = -ext/2 (south)
+        // plane vertex order: rows from +z (north) to -z; grid row 0 = y = -ext/2 (south)
         const row = grid - 1 - Math.floor(i / grid), col = i % grid;
         const h = hm[row * grid + col]; pos.setY(i, h);
         const t = (h - lo) / Math.max(1, hi - lo);
-        const c = h <= 0 ? [0.16, 0.22, 0.26] : [0.20 + 0.45 * t, 0.25 + 0.40 * t, 0.18 + 0.40 * t];
+        const name = cls ? names[cls[row * grid + col]] : "";
+        const c = PAL[name] ?? (h <= 0 ? [0.16, 0.22, 0.26] : [0.20 + 0.45 * t, 0.25 + 0.40 * t, 0.18 + 0.40 * t]);
         colors.set(c, i * 3);
       }
       g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
       g.computeVertexNormals();
-      if (s.terrain) { s.scene.remove(s.terrain); s.terrain.geometry.dispose(); }
+      for (const k of ["terrain", "trees", "grid3"]) if (s[k]) { s.scene.remove(s[k]); s[k].geometry?.dispose(); }
       s.terrain = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
       s.scene.add(s.terrain);
-      const grid3 = new THREE.GridHelper(ext, 16, 0x303833, 0x303833); grid3.position.y = lo - 1; s.scene.add(grid3);
+      if (trees.length) {
+        const tg = new THREE.BufferGeometry(); const tp = new Float32Array((trees.length / 3) * 3);
+        for (let i = 0; i < trees.length / 3; i++) { tp[i * 3] = trees[i * 3]; tp[i * 3 + 1] = trees[i * 3 + 2]; tp[i * 3 + 2] = -trees[i * 3 + 1]; }
+        // tree base height: nearest grid sample (rendering approximation)
+        for (let i = 0; i < tp.length / 3; i++) {
+          const col = Math.round(((tp[i * 3] + ext / 2) / ext) * (grid - 1)), row = Math.round(((-tp[i * 3 + 2] + ext / 2) / ext) * (grid - 1));
+          tp[i * 3 + 1] = (hm[Math.min(grid - 1, Math.max(0, row)) * grid + Math.min(grid - 1, Math.max(0, col))] ?? 0) + tp[i * 3 + 1] / 2;
+        }
+        tg.setAttribute("position", new THREE.BufferAttribute(tp, 3));
+        s.trees = new THREE.Points(tg, new THREE.PointsMaterial({ color: 0x2c4a2c, size: 30, sizeAttenuation: true }));
+        s.scene.add(s.trees);
+      }
+      s.grid3 = new THREE.GridHelper(ext, 16, 0x303833, 0x303833); s.grid3.position.y = lo - 1; s.scene.add(s.grid3);
+      setLoadMs(performance.now() - t0); setErr(null);
+      setMeta({ grid, trees: trees.length / 3, world: re.headers.get("X-World-Id"), rev: re.headers.get("X-World-Revision") });
     }).catch((e) => setErr(String(e.message ?? e)));
     return () => { cancelled = true; };
-  }, [tid]);
+  }, [tid, lod]);
 
   // per-frame update
   useEffect(() => {
@@ -101,11 +134,13 @@ export function Environment3D({ frame, terrainId }: { frame: any; terrainId?: st
       <div ref={host} style={{ position: "absolute", inset: 0 }} aria-label="Synthetic 3D environment view" role="img" />
       {err && <div className="err" style={{ position: "absolute", left: 8, right: 8, top: 8 }}><b>✕ ENVIRONMENT VIEW</b> {err}</div>}
       <div style={{ position: "absolute", left: 8, bottom: 8, background: "rgba(16,19,16,.8)", padding: "4px 8px", fontFamily: "var(--font-mono)", fontSize: 11 }}>
-        {tid} · FICTIONAL TERRAIN · VIS {obs.VIS?.value != null ? `${obs.VIS.value.toFixed(1)} km` : "UNAVAILABLE"} · OAT {obs.OAT?.value != null ? `${obs.OAT.value.toFixed(1)} °C` : "UNAVAILABLE"} · TRAFFIC {frame?.traffic?.length ?? 0} (neutral synthetic)
+        <b>FICTIONAL PROCEDURAL TERRAIN</b> · {meta?.world ?? tid} r{meta?.rev ?? "?"} · {lod} grid {meta?.grid ?? "—"} · trees {meta?.trees ?? 0} · load {loadMs != null ? `${loadMs.toFixed(0)} ms` : "—"} · render {fps ? `${fps.fps.toFixed(0)} fps, p95 ${fps.p95.toFixed(1)} ms` : "—"} (MEASURED)<br />
+        POSITION ESTIMATE ±{frame?.position?.sigma_m ?? "—"} m · VIS {obs.VIS?.value != null ? `${obs.VIS.value.toFixed(1)} km` : "UNAVAILABLE"} · OAT {obs.OAT?.value != null ? `${obs.OAT.value.toFixed(1)} °C` : "UNAVAILABLE"} · TRAFFIC {frame?.traffic?.length ?? 0} (neutral synthetic)
       </div>
       <div style={{ position: "absolute", right: 8, top: 8 }} className="row">
         <button className={`btn sm ${view === "chase" ? "on" : ""}`} onClick={() => setView("chase")}>Chase</button>
         <button className={`btn sm ${view === "top" ? "on" : ""}`} onClick={() => setView("top")}>Top-down</button>
+        {(["L0", "L1", "L2"] as const).map((l) => <button key={l} className={`btn sm ${lod === l ? "on" : ""}`} title={`Level of detail ${l}`} onClick={() => setLod(l)}>{l}</button>)}
       </div>
     </div>
   );

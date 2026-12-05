@@ -207,7 +207,7 @@ def _run_nav(run_id: str) -> None:
         db.commit()
 
 
-def run_fusion(db: Session, p, dataset_id: str, methods: list[str], q: float = 1e-4) -> FusionEvaluation:
+def run_fusion(db: Session, p, dataset_id: str, methods: list[str], q: float = 1e-4, clock_skew_samples: int = 0) -> FusionEvaluation:
     d = db.get(Dataset, dataset_id)
     if d is None:
         raise ApiError(404, "NOT_FOUND", "Dataset not found")
@@ -224,9 +224,9 @@ def run_fusion(db: Session, p, dataset_id: str, methods: list[str], q: float = 1
     refp = root / "reference" / "reference.parquet"
     ref = np.asarray(pq.read_table(refp).column("reference_degC").to_pylist(), dtype=float) if refp.exists() else None
     t0 = time.perf_counter()
-    res = fusion.run(a, b, ref, meta, methods, q)
+    res = fusion.run(a, b, ref, meta, methods, q, clock_skew_samples)
     ms = (time.perf_counter() - t0) * 1000
-    fe = FusionEvaluation(dataset_id=d.id, dataset_sha384=d.integrity_sha384, methods=methods, parameters={"q": q, "meta": meta},
+    fe = FusionEvaluation(dataset_id=d.id, dataset_sha384=d.integrity_sha384, methods=methods, parameters={"q": q, "clock_skew_samples": clock_skew_samples, "meta": meta},
                           algorithm_versions={m: fusion.VERSIONS[m] for m in methods}, seed=d.seed,
                           status="completed", results=res, assumption_checks=res.get("assumption_checks", []), runtime_ms=ms, created_by=p.id)
     db.add(fe)

@@ -74,7 +74,7 @@ def get_benchmark(bid: str, p: Principal = Depends(require("data.view", "researc
 
 class QioRunIn(BaseModel):
     benchmark_id: str
-    methods: list[str] = Field(min_length=1, max_length=6)
+    methods: list[str] = Field(min_length=1, max_length=8)
     repetitions: int = Field(default=5, ge=1, le=50)
     base_seed: int = Field(default=1, ge=0, le=2**31 - 1)
     runtime_limit_s: float = Field(default=2.0, ge=0.05, le=60)
@@ -162,14 +162,15 @@ def nav_run(body: NavRunIn, p: Principal = Depends(require("research.run")), db:
 
 class FusionIn(BaseModel):
     dataset_id: str
-    methods: list[str] = Field(min_length=1, max_length=6)
+    methods: list[str] = Field(min_length=1, max_length=8)
     q: float = Field(default=1e-4, gt=0, le=10)
+    clock_skew_samples: int = Field(default=0, ge=-50, le=50)
 
 
 @router.post("/fusion/evaluations")
 def fusion_eval(body: FusionIn, p: Principal = Depends(require("research.run")), db: Session = Depends(get_db)):
     _service_guard()
-    fe = rj.run_fusion(db, p, body.dataset_id, body.methods, body.q)
+    fe = rj.run_fusion(db, p, body.dataset_id, body.methods, body.q, body.clock_skew_samples)
     d = row(fe)
     if not p.can("truth.view"):
         d["note"] = "Error metrics are computed against restricted reference values (reference values themselves are not shown)."

@@ -481,6 +481,8 @@ class DecisionReceipt(Base):
     independent_validation: Mapped[dict[str, Any]] = mapped_column(JSON)
     explanation: Mapped[str] = mapped_column(Text)
     uncertainty: Mapped[str] = mapped_column(Text)
+    extensions: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    option_reviews: Mapped[list[Any] | None] = mapped_column(JSON, nullable=True)
     review_status: Mapped[str] = mapped_column(String(16), default="pending")
     reviewer_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     reviewed_at: Mapped[dt.datetime | None] = mapped_column(TS, nullable=True)

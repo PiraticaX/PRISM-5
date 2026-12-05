@@ -27,6 +27,8 @@ from . import advisories
 from .faults import FAULT_CASE_INDEX, ActiveFault, FaultInjector
 from .model import MODEL_ID, MODEL_VERSION, SUBSYSTEM_CONDITIONS, Condition, GenericAircraftModel
 from .recorder import Recorder
+from .safety_controller import SafetyController
+from .situation_advisories import CATEGORIES as _CAT_LABELS
 from .situation import NavEstimator, TrafficSensing, terrain_awareness
 from .sources import NODES, REDUNDANCY_GROUPS, SOURCE_INDEX, SOURCES, FixtureGenerator, SourceDef
 from .validation import SCHEMA_VERSION, Validator, compute_mac
@@ -118,6 +120,7 @@ class ExperimentRuntime:
         self.nav: dict[str, Any] = {"mode": "UNAVAILABLE", "data_type": "UNAVAILABLE"}
         self.terrain_aw: dict[str, Any] = {"status": "UNAVAILABLE", "data_type": "UNAVAILABLE"}
         self.was_in_contact = False
+        self.safety = SafetyController(self)
         # Release 1.1 timing observability (TR-10, TR-11): measured on this host, monotonic clock, milliseconds
         self.mono0 = time.perf_counter()
         self.wall0 = time.time()
@@ -339,6 +342,7 @@ class ExperimentRuntime:
         self._update_status(t)
         self._update_conflicts(t)
         self._situation(t)
+        self.safety.update(t)
         if last_validated is not None:
             self.lat["validated_to_fusion"].append((time.perf_counter() - last_validated) * 1000.0)
         self.tick_count += 1
@@ -684,7 +688,11 @@ class ExperimentRuntime:
                     "evidence_ids": [e.get("observation_id") for e in d.evidence if e and e.get("observation_id")],
                     "missing_information": d.missing, "data_quality_limitations": d.limitations, "model_id": d.model_id,
                     "model_version": d.model_version, "independent_validation": ind, "explanation": d.explanation,
-                    "uncertainty": d.uncertainty}
+                    "uncertainty": d.uncertainty,
+                    "extensions": {"evidence_class": d.evidence_class, "assumptions": d.assumptions, "projection": d.projection,
+                                   "safety_options": [{"id": f"OPT-{i + 1}", "text": o} for i, o in enumerate(d.options)],
+                                   "options_note": "Options for the pilot's own review. Not commands; nothing is executed automatically.",
+                                   "category_label": _CAT_LABELS.get(d.category, d.category)}}
             body["record_hash"] = hashlib.sha384(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
             body["created_at_wall"] = time.time()
             self.active_adv[key] = body
@@ -891,6 +899,23 @@ class ExperimentRuntime:
             self._emit("bookmark", "BOOKMARK", label, data=b)
             return b
 
+    def review_option(self, receipt_id: str, option_id: str, decision: str, note: str, by: str) -> dict[str, Any]:
+        """Record the pilot's review of a listed safety option. Recording only: nothing is executed."""
+        with self.lock:
+            b = next((x for x in self.receipts if x["receipt_id"] == receipt_id), None)
+            if b is None:
+                raise KeyError("receipt")
+            opt = next((o for o in b["extensions"]["safety_options"] if o["id"] == option_id), None)
+            if opt is None:
+                raise KeyError("option")
+            review = {"decision": decision, "note": note, "by": by, "sim_time_s": round(self.model.t, 3)}
+            # the issued receipt (hashed) is never modified: reviews are kept alongside it
+            b.setdefault("option_reviews", {})[option_id] = review
+            opt = {"id": option_id, "text": opt["text"], "review": review}
+            self._emit("advisory", "SAFETY_OPTION_REVIEWED", f"{receipt_id} {option_id} reviewed: {decision}.",
+                       data={"receipt_id": receipt_id, "option_id": option_id, "decision": decision})
+            return {"receipt_id": receipt_id, "option": opt}
+
     def acknowledge(self, receipt_id: str, by: str) -> None:
         with self.lock:
             self._emit("advisory", "ADVISORY_ACKNOWLEDGED", f"{receipt_id} acknowledged by {by}; condition is not resolved by acknowledgement.",
@@ -1065,11 +1090,14 @@ class ExperimentRuntime:
             "terrain_awareness": self.terrain_aw,
             "weather": self._weather_view(subs),
             "timing": self._timing_view(),
+            "notices": self._notices_view(),
+            "health_trends": self._health_trends(),
             "autopilot": self._autopilot(m.target()),
             "traffic": self.traffic_sensing.products(self, self.nav),
             "advisories": [{k: b[k] for k in ("receipt_id", "title", "severity", "advisory_category", "advisory_type", "subsystem",
                                                "sim_time_s", "explanation", "independent_validation", "model_id", "model_version",
-                                               "missing_information", "data_quality_limitations", "evidence_ids")}
+                                               "missing_information", "data_quality_limitations", "evidence_ids", "uncertainty", "extensions")}
+                           | {"option_reviews": b.get("option_reviews", {})}
                            for b in self.active_adv.values()],
             "events": list(self.new_events), "perf": perf,
             "recording": ({"enabled": self.recorder.enabled, **self.recorder.completeness(), "failing": self.recorder.fail_writes}
@@ -1081,6 +1109,7 @@ class ExperimentRuntime:
             "bookmarks": self.bookmarks[-20:],
             "controller": {"faults": [self._fault_result(f, "active" if f.active(m.t) else ("cleared" if f.ended else "pending"))
                                       for f in self.faults.faults[-30:]],
+                           "safety_conditions": self.safety.state(),
                            "truth": {**m.truth_snapshot(),
                                      "traffic": [{k: (round(v, 1) if isinstance(v, float) else v) for k, v in tf.items() if k != "turn_dps"}
                                                  for tf in m.traffic],
@@ -1140,6 +1169,72 @@ class ExperimentRuntime:
               else {"status": "NOT_APPLICABLE", "data_type": "NOT_APPLICABLE", "reason": "no weather field"})
         return {"observed": obs, "turbulence_index": turb, "icing_proxy": icing, "forecast": fc,
                 "dynamic": bool(m.weather is not None and m.weather.enabled)}
+
+    TREND_SOURCES = ("ENG-1.EGT", "ENG-2.EGT", "ENG-1.OILP", "ENG-2.OILP", "ENG-1.VIB", "ENG-2.VIB", "HYD-A.P1", "HYD-B.P1",
+                     "ELEC.DCV", "ELEC.BATT", "FUEL-L.QTY", "FUEL-R.QTY")
+
+    def _health_trends(self) -> dict[str, Any]:
+        """TR-19: linear trend of validated observations over the last 60 s and, where the trend heads toward a laboratory
+        nominal bound, a PREDICTION of when it would be reached (with an interval from the slope's standard error)."""
+        if self.frame_seq % 10 != 1 and hasattr(self, "_trend_cache"):
+            return self._trend_cache
+        from .model import NOMINAL_RANGES
+        t = self.model.t
+        out = []
+        for sid in self.TREND_SOURCES:
+            sd = self.sources.get(sid)
+            if sd is None:
+                continue
+            pts = [(ht, v) for ht, v, st in self.history.get(sid, ()) if st == "VALID" and t - ht <= 60.0]
+            base = {"source_id": sid, "unit": sd.unit, "window_s": 60, "n": len(pts)}
+            if len(pts) < 20 or pts[-1][0] - pts[0][0] < 20.0:
+                out.append({**base, "status": "INSUFFICIENT_DATA", "data_type": "UNAVAILABLE", "reason": "fewer than 20 valid samples over 20 s"})
+                continue
+            x = np.array([p[0] for p in pts]); y = np.array([p[1] for p in pts])
+            xc = x - x.mean(); sxx = float((xc ** 2).sum())
+            slope = float((xc * (y - y.mean())).sum() / sxx)
+            resid = y - (y.mean() + slope * xc)
+            se = math.sqrt(float((resid ** 2).sum()) / max(len(x) - 2, 1) / sxx)
+            d = {**base, "slope_per_min": round(slope * 60, 4), "slope_se_per_min": round(se * 60, 4), "current": round(float(y[-1]), 3),
+                 "data_type": "DERIVED", "significant": abs(slope) > 3 * se}
+            rng_ = NOMINAL_RANGES.get(sd.nominal_key or "")
+            if rng_ and d["significant"]:
+                lo, hi = rng_[0], rng_[1]
+                bound = hi if slope > 0 else lo
+                if (slope > 0 and y[-1] < hi) or (slope < 0 and y[-1] > lo):
+                    ts = [(bound - y[-1]) / s_ for s_ in (slope, slope + 2 * se * np.sign(slope), slope - 2 * se * np.sign(slope))
+                          if s_ != 0 and (bound - y[-1]) / s_ > 0]
+                    if ts:
+                        d["projection"] = {"bound": bound, "time_to_bound_s": round(ts[0], 0),
+                                           "interval_s": [round(min(ts), 0), round(max(ts), 0)] if len(ts) > 1 else None,
+                                           "data_type": "PREDICTION", "label": "linear extrapolation of the last 60 s",
+                                           "applicability": "valid only while the operating regime (throttle, altitude, configuration) is unchanged",
+                                           "invalidation_rule": "void on a regime change or if the next 60 s fit differs by more than 3 standard errors"}
+            out.append(d)
+        self._trend_cache = {"trends": out, "limitations": "Trend projections are laboratory research products from synthetic data; "
+                             "nominal bounds are laboratory ranges, not aircraft limits.", "data_type": "DERIVED"}
+        return self._trend_cache
+
+    def _notices_view(self) -> dict[str, Any]:
+        """Fictional notice feed FT-NOTICE-01: obstacle notices and area notices near the estimated position."""
+        w = self.world
+        if w is None:
+            return {"status": "NOT_APPLICABLE", "data_type": "NOT_APPLICABLE", "reason": "scenario has no fictional terrain world"}
+        if self.model.lab["notice_feed_outage"]:
+            return {"status": "UNAVAILABLE", "data_type": "UNAVAILABLE", "reason": "fictional notice feed FT-NOTICE-01 not reporting"}
+        nx, ny = self.nav.get("x_m"), self.nav.get("y_m")
+        t = self.model.t
+
+        def near(z, r=25000.0):
+            return nx is None or math.hypot(z["x_m"] - nx, z["y_m"] - ny) <= r
+        areas = [dict(z, active=(z["active_from_s"] <= t and (z["active_to_s"] is None or t < z["active_to_s"])),
+                      distance_m=None if nx is None else round(math.hypot(z["x_m"] - nx, z["y_m"] - ny), 0))
+                 for z in w.zones["restricted_areas"]]
+        obst = sorted(({**o, "distance_m": None if nx is None else round(math.hypot(o["x_m"] - nx, o["y_m"] - ny), 0)}
+                       for o in w.zones["obstacle_notices"] if near(o)), key=lambda o: o["distance_m"] or 0)[:40]
+        return {"status": "AVAILABLE", "data_type": "REFERENCE", "source": "FT-NOTICE-01 (fictional notice feed)",
+                "world_id": w.spec["world_id"], "areas": areas, "obstacles": obst,
+                "high_terrain_zones": len(w.zones["high_terrain"]), "notice": "FICTIONAL PROCEDURAL TERRAIN"}
 
     def latency_summary(self) -> dict[str, Any]:
         """Measured latency per stage on this host (ms), with a 40 ms laboratory budget verdict (TR-11)."""
@@ -1242,6 +1337,13 @@ class _View:
         self.fuel_balance = rt.fuel_balance()
         self.fuel_imbalance_age = (t - rt.fuel_imbalance_since) if rt.fuel_imbalance_since else 0.0
         self.model_drafts = getattr(rt, "_model_drafts", [])
+        # release 1.1 pilot situation products (observation-derived; no truth)
+        self.nav = rt.nav
+        self.terrain_aw = rt.terrain_aw
+        self.tracks = rt.traffic_sensing.products(rt, rt.nav)
+        subs = {sid: rt._single(sid) for sid in ("ENV.OAT", "ENV.VIS", "ENV.PRECIP", "GND-WX.QNH") if sid in rt.sources}
+        self.weather = rt._weather_view(subs)
+        self.latency = rt.latency_summary() if rt.tick_count % 50 == 0 or not hasattr(rt, "_lat_cache") else rt._lat_cache
 
 
 def run_headless(config: dict[str, Any], seed: int, seconds: float, conditions: list[dict[str, Any]] | None = None,

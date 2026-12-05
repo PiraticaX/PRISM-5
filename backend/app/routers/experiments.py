@@ -215,6 +215,83 @@ def apply_condition(eid: str, body: ConditionIn, p: Principal = Depends(require(
     return {"condition_id": c.id, "kind": c.kind, "start_s": c.start_s}
 
 
+# ------------------------------------------------------------------ Scenario Safety Controller (TR-17)
+class SafetyIn(BaseModel):
+    kind: str = Field(min_length=3, max_length=48)
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class SafetyClearIn(BaseModel):
+    condition_id: str | None = Field(default=None, max_length=16)
+
+
+@router.get("/safety-controller/catalogue")
+def safety_catalogue(p: Principal = Depends(require("truth.view"))):
+    from ..simulation.safety_controller import CATALOGUE, MAX_ACTIVE, POST_CHECK_TIMEOUT_S
+    return {"conditions": [{"kind": k, **v} for k, v in CATALOGUE.items()], "max_active": MAX_ACTIVE,
+            "post_check_timeout_s": POST_CHECK_TIMEOUT_S,
+            "scope": "Bounded laboratory research stimuli over fictional terrain: sensor degradation, data-feed outages, weather, "
+                     "neutral civil traffic density and synthetic subsystem conditions. No combat, threat or targeting content."}
+
+
+@router.get("/{eid}/safety-controller")
+def safety_state(eid: str, p: Principal = Depends(require("truth.view")), db: Session = Depends(get_db)):
+    _exp(db, eid, p)
+    rt = _rt(eid)
+    with rt.lock:
+        return rt.safety.state()
+
+
+@router.post("/{eid}/safety-controller/preview")
+def safety_preview(eid: str, body: SafetyIn, p: Principal = Depends(require("truth.view")), db: Session = Depends(get_db)):
+    _exp(db, eid, p)
+    rt = _rt(eid)
+    with rt.lock:
+        return rt.safety.preview(body.kind, body.params)
+
+
+@router.post("/{eid}/safety-controller/apply")
+def safety_apply(eid: str, body: SafetyIn, request: Request, p: Principal = Depends(require("truth.view")), db: Session = Depends(get_db)):
+    prev = idempotent_get(db, request, p)
+    if prev is not None:
+        return prev.response
+    e = _exp(db, eid, p)
+    _can_inject(db, p, e)
+    if e.status not in ("RUNNING", "PAUSED"):
+        raise ApiError(409, "ILLEGAL_STATE", "Safety-controller conditions can be applied only while RUNNING or PAUSED.")
+    rt = _rt(eid)
+    with rt.lock:
+        pv = rt.safety.preview(body.kind, body.params)
+        if not pv["valid"]:
+            audit.record(db, actor_id=p.id, actor_role=p.role, action="safety_condition.rejected", resource_type="experiment",
+                         resource_id=eid, outcome="failure", reason_code="INVALID_CONDITION", experiment_id=eid,
+                         correlation_id=p.correlation_id, detail={"kind": body.kind, "errors": pv["errors"][:10]})
+            raise ApiError(422, "INVALID_CONDITION", "Condition rejected (outside the bounded catalogue).", pv["errors"])
+        try:
+            a = rt.safety.apply(body.kind, body.params, p.user.username)
+        except ValueError as exc:
+            raise ApiError(422, "INVALID_CONDITION", str(exc))
+        out = a.as_dict()
+    audit.record(db, actor_id=p.id, actor_role=p.role, action="safety_condition.applied", resource_type="experiment", resource_id=eid,
+                 experiment_id=eid, correlation_id=p.correlation_id, detail={"id": out["id"], "kind": body.kind, "params": out["params"]},
+                 commit=False)
+    idempotent_put(db, request, p, out)
+    db.commit()
+    return out
+
+
+@router.post("/{eid}/safety-controller/clear")
+def safety_clear(eid: str, body: SafetyClearIn, p: Principal = Depends(require("truth.view")), db: Session = Depends(get_db)):
+    e = _exp(db, eid, p)
+    _can_inject(db, p, e)
+    rt = _rt(eid)
+    with rt.lock:
+        n = rt.safety.clear(body.condition_id, p.user.username)
+    audit.record(db, actor_id=p.id, actor_role=p.role, action="safety_condition.cleared", resource_type="experiment", resource_id=eid,
+                 experiment_id=eid, correlation_id=p.correlation_id, detail={"condition_id": body.condition_id, "cleared": n})
+    return {"cleared": n}
+
+
 class ClearCondIn(BaseModel):
     condition_id: str | None = None
 
@@ -395,6 +472,33 @@ def receipts(eid: str, p: Principal = Depends(require("experiment.view", "cockpi
     svc.sink().flush(3)
     return [row(r) for r in db.execute(select(DecisionReceipt).where(DecisionReceipt.experiment_id == eid)
                                        .order_by(DecisionReceipt.seq)).scalars()]
+
+
+class OptionReviewIn(BaseModel):
+    decision: str = Field(pattern="^(CONSIDERED|NOT_APPLICABLE|DEFERRED)$")
+    note: str = Field(default="", max_length=500)
+
+
+@router.post("/{eid}/advisories/{rid}/options/{oid}/review")
+def review_option(eid: str, rid: str, oid: str, body: OptionReviewIn, p: Principal = Depends(require("advisory.acknowledge")),
+                  db: Session = Depends(get_db)):
+    """Record the pilot's review of a listed safety option (TR-18). Recording only: the system executes nothing."""
+    _exp(db, eid, p)
+    rt = svc.runtime(eid)
+    if rt is None:
+        raise ApiError(409, "RUNTIME_NOT_ATTACHED", "Safety options can be reviewed only during a live run.")
+    try:
+        out = rt.review_option(rid, oid, body.decision, body.note, p.user.username)
+    except KeyError as exc:
+        raise ApiError(404, "NOT_FOUND", f"{exc.args[0]} not found")
+    svc.sink().flush(3)
+    r = db.query(DecisionReceipt).filter_by(receipt_id=rid, experiment_id=eid).one_or_none()
+    if r is not None:
+        r.option_reviews = list(r.option_reviews or []) + [{"option_id": oid, **out["option"]["review"]}]
+    audit.record(db, actor_id=p.id, actor_role=p.role, action="advisory.option_reviewed", resource_type="decision_receipt", resource_id=rid,
+                 experiment_id=eid, correlation_id=p.correlation_id, detail={"option_id": oid, "decision": body.decision}, commit=False)
+    db.commit()
+    return out
 
 
 @router.post("/{eid}/advisories/{rid}/acknowledge")

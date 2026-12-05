@@ -12,6 +12,7 @@ export const PAGES: Record<string, ComponentType> = {
   "/": P(() => import("./pages/CommandCentre"), "CommandCentre"),
   "/cockpit": P(() => import("./pages/Cockpit"), "Cockpit"),
   "/control": P(() => import("./pages/Control"), "Control"),
+  "/safety-controller": P(() => import("./pages/SafetyController"), "SafetyController"),
   "/sense": P(() => import("./pages/Sense"), "Sense"),
   "/vital": P(() => import("./pages/Vital"), "Vital"),
   "/trust": P(() => import("./pages/Trust"), "Trust"),
@@ -36,6 +37,15 @@ const WINDOW_VIEWS: Record<string, ComponentType> = {
   pfd: P(() => import("./pages/Cockpit"), "PfdWindow"),
   environment: P(() => import("./pages/Cockpit"), "EnvWindow"),
   mfd: P(() => import("./pages/Cockpit"), "MfdWindow"),
+  navigation: P(() => import("./components/windows"), "NavigationWindow"),
+  terrain: P(() => import("./components/windows"), "TerrainWindow"),
+  traffic: P(() => import("./components/windows"), "TrafficWindow"),
+  weather: P(() => import("./components/windows"), "WeatherWindow"),
+  systems: P(() => import("./components/windows"), "SystemsWindow"),
+  link: P(() => import("./components/windows"), "LinkWindow"),
+  notices: P(() => import("./components/windows"), "NoticesWindow"),
+  timing: P(() => import("./components/windows"), "TimingWindow"),
+  advisories: P(() => import("./components/windows"), "AdvisoriesWindow"),
 };
 
 function Guard({ path }: { path: string }) {
@@ -55,7 +65,7 @@ function WindowView() {
   return (
     <div className="window-root">
       <div className="topbar" style={{ minHeight: 36 }}><Logo size={22} /><b className="din">{label}</b><span className="spacer" /><span className="tag neutral dashed">LAB-SYNTHETIC · DETACHED WINDOW</span></div>
-      <div style={{ flex: 1, overflow: "auto", padding: view === "pfd" || view === "environment" || view === "mfd" ? 0 : 12, display: "flex", flexDirection: "column" }}>
+      <div style={{ flex: 1, overflow: "auto", padding: WINDOW_VIEWS[view] ? 0 : 12, display: "flex", flexDirection: "column" }}>
         {C ? <C /> : <Empty>Unknown or unauthorised view “{view}”.</Empty>}
       </div>
     </div>

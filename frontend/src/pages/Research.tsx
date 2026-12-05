@@ -25,7 +25,7 @@ export function Fusion() {
   const tb = useApi<any>("/api/research/fusion/textbook-check");
   const list = useApi<any[]>("/api/research/fusion/evaluations");
   const pairs = (ds.data ?? []).filter((d) => d.fixture_family === "LAB-TEMP-PAIR");
-  const [did, setDid] = useState(""); const [ms, setMs] = useState<string[]>(["sensor-a-only", "sensor-b-only", "arithmetic-mean", "inverse-variance", "kalman-random-walk"]); const [q, setQ] = useState(1e-4);
+  const [did, setDid] = useState(""); const [ms, setMs] = useState<string[]>(["sensor-a-only", "sensor-b-only", "arithmetic-mean", "inverse-variance", "kalman-random-walk"]); const [q, setQ] = useState(1e-4); const [skew, setSkew] = useState(0);
   const [sel, setSel] = useState<string | null>(null); const [err, setErr] = useState<ApiError | null>(null);
   const ev = useApi<any>(sel ? `/api/research/fusion/evaluations/${sel}` : null);
   const R = ev.data?.results;
@@ -38,10 +38,11 @@ export function Fusion() {
           <div className="grid g2">
             <Field label="Dataset (LAB-TEMP-PAIR)" hint={pairs.length ? undefined : "Generate a LAB-TEMP-PAIR dataset in the Synthetic Data Lab first."}><select value={did} onChange={(e) => setDid(e.target.value)}><option value="">Select…</option>{pairs.map((d) => <option key={d.id} value={d.id}>{d.id} · seed {d.seed} · {d.status}</option>)}</select></Field>
             <Field label="Kalman process noise q"><input type="number" step="any" min={1e-9} max={10} value={q} onChange={(e) => setQ(+e.target.value)} /></Field>
+            <Field label="Clock skew of reading B (samples, −50…50)" hint="Laboratory stimulus: tests the time-alignment check and the conservative fallback."><input aria-label="Clock skew samples" type="number" min={-50} max={50} step={1} value={skew} onChange={(e) => setSkew(Math.round(+e.target.value))} /></Field>
           </div>
           <div className="chip-row" style={{ margin: "8px 0" }}>{Object.entries(meth.data?.fusion ?? {}).map(([m, d]: any) => <label key={m} className="row small" title={d.description}><input type="checkbox" checked={ms.includes(m)} onChange={(e) => setMs(e.target.checked ? [...ms, m] : ms.filter((x) => x !== m))} />{m}</label>)}</div>
           <Btn variant="primary" reason={!can("research.run") ? "Requires research.run" : !did ? "Select a dataset" : !ms.length ? "Select at least one method" : null}
-            onClick={async () => { setErr(null); try { const r = await api("/api/research/fusion/evaluations", { body: { dataset_id: did, methods: ms, q } }); setSel(r.id); list.reload(); } catch (e) { setErr(e as ApiError); } }}>Run evaluation</Btn>
+            onClick={async () => { setErr(null); try { const r = await api("/api/research/fusion/evaluations", { body: { dataset_id: did, methods: ms, q, clock_skew_samples: skew } }); setSel(r.id); list.reload(); } catch (e) { setErr(e as ApiError); } }}>Run evaluation</Btn>
           <ErrorBox error={err} />
         </Panel>
       </div>
@@ -138,6 +139,7 @@ export function Navigation() {
   return (
     <div>
       <PageHead title="Civilian Navigation" sub={<>Route optimisation on fictional town road graphs (civilian, non-operational). Classical shortest-path algorithms are compared with a QUBO edge-selection formulation; QUBO solutions are checked for feasibility and reported as infeasible when the decoded edges are not a connected path. {STATEMENT}</>} />
+      <RouteSafety />
       <div className="grid" style={{ gridTemplateColumns: "minmax(0,1.6fr) minmax(0,1fr)" }}>
         <Panel title={g.data ? `${g.data.name} · rev ${g.data.revision} · ${g.data.graph.nodes.length} nodes / ${g.data.graph.edges.length} roads` : "Road graph"} actions={<select value={gid} onChange={(e) => { setGid(e.target.value); setO(null); setD(null); setEdge(null); }} aria-label="Graph"><option value="">Select graph…</option>{graphs.data?.map((x) => <option key={x.id} value={x.id}>{x.id} · {x.name} r{x.revision}</option>)}</select>}>
           {g.data ? <GraphSvg g={g.data.graph} o={o} d={d} edge={edge?.id} path={run.data?.paths?.[show] ?? null}
@@ -202,3 +204,34 @@ function GraphSvg({ g, o, d, edge, path, onNode, onEdge }: { g: any; o: string |
   );
 }
 
+
+/** TR-20: route-safety research check over fictional procedural terrain (terrain clearance and fictional area notices only). */
+function RouteSafety() {
+  const worlds = useApi<any>("/api/terrain/worlds");
+  const [wid, setWid] = useState("FT-HIGHLANDS-02");
+  const [wps, setWps] = useState("-20000,-12000; 0,0; 15000,10000");
+  const [alt, setAlt] = useState(3500); const [sig, setSig] = useState(50);
+  const [res, setRes] = useState<any>(null); const [err, setErr] = useState<ApiError | null>(null);
+  const list: any[] = Array.isArray(worlds.data) ? worlds.data : worlds.data?.worlds ?? [];
+  const parse = () => wps.split(";").map((p) => p.trim()).filter(Boolean).map((p) => { const [x, y] = p.split(",").map(Number); return { x_m: x, y_m: y }; });
+  return (
+    <Panel title="Route safety over fictional terrain" style={{ marginBottom: 10 }}>
+      <div className="grid g4">
+        <Field label="Fictional world"><select aria-label="Fictional world" value={wid} onChange={(e) => setWid(e.target.value)}>{list.map((w) => <option key={`${w.world_id}-${w.revision}`} value={w.world_id}>{w.world_id} r{w.revision}</option>)}</select></Field>
+        <Field label="Waypoints x,y (m); separated by ;"><input aria-label="Waypoints" value={wps} onChange={(e) => setWps(e.target.value)} /></Field>
+        <Field label="Altitude (m)"><input aria-label="Route altitude" type="number" min={100} max={12000} value={alt} onChange={(e) => setAlt(+e.target.value)} /></Field>
+        <Field label="Position σ (m)"><input aria-label="Position sigma" type="number" min={1} max={1000} value={sig} onChange={(e) => setSig(+e.target.value)} /></Field>
+      </div>
+      <Btn variant="primary" testid="route-safety-run" onClick={async () => { setErr(null); try { setRes(await api(`/api/terrain/worlds/${wid}/route-safety`, { body: { waypoints: parse(), altitude_m: alt, position_sigma_m: sig } })); } catch (e) { setErr(e as ApiError); } }}>Check route</Btn>
+      <ErrorBox error={err} what="Route safety" />
+      {res && <div className="col" style={{ marginTop: 8 }} data-testid="route-safety-result">
+        <div className="row"><b>Overall</b> <Tag s={res.overall === "CLEAR" ? "VALID" : res.overall === "REVIEW" ? "caution" : "critical"} label={res.overall} /> <span className="small muted">{res.basis}</span> <span className="tag neutral dashed">{res.notice}</span></div>
+        <Table rows={res.legs} keyf={(l) => String(l.leg)} cols={[{ k: "leg", h: "Leg", num: true }, { k: "length_m", h: "Length km", num: true, r: (l) => (l.length_m / 1000).toFixed(1) },
+          { k: "lowest_clearance_m", h: "Lowest clearance m", num: true }, { k: "max_published_safe_clearance_m", h: "Safe clearance m", num: true },
+          { k: "restricted_areas_crossed", h: "Fictional areas", r: (l) => l.restricted_areas_crossed.join(", ") || "—" }, { k: "high_terrain_zones_crossed", h: "High-terrain zones", r: (l) => l.high_terrain_zones_crossed.length },
+          { k: "assessment", h: "Assessment", r: (l) => <Tag s={l.assessment} /> }]} />
+        <div className="small muted">Limitations: {res.limitations.join("; ")}.</div>
+      </div>}
+    </Panel>
+  );
+}

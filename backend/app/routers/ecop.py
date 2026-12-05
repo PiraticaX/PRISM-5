@@ -87,6 +87,8 @@ def receipt(rid: str, p: Principal = Depends(require("experiment.view", "cockpit
     body = {k: d[k] for k in ("receipt_id", "experiment_id", "sim_time_s", "advisory_category", "advisory_type", "severity", "title",
                               "subsystem", "observations", "evidence_ids", "missing_information", "data_quality_limitations",
                               "model_id", "model_version", "independent_validation", "explanation", "uncertainty")}
+    if d.get("extensions") is not None:      # release 1.1 receipts also hash evidence class, assumptions, projection, options
+        body["extensions"] = d["extensions"]
     recomputed = hashlib.sha384(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
     d["integrity"] = {"stored_hash": r.record_hash, "recomputed_hash": recomputed, "match": recomputed == r.record_hash,
                       "note": "Hash over the receipt's evidential content at issue time."}

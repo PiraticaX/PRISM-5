@@ -10,8 +10,9 @@ import { useLive } from "../hooks/LiveContext";
 import { useApi } from "../hooks/useApi";
 import { Environment3D } from "../instruments/Environment3D";
 import { Pfd } from "../instruments/Pfd";
+import { LinkView, NavigationView, NoticesView, PILOT_WINDOWS, TerrainView, TimingView, TrafficView, WeatherView } from "../components/windows";
 
-const TABS = ["FLIGHT", "ENVIRONMENT", "SENSE", "HEALTH", "FUEL", "E-COP", "CONFIDENCE", "DATA", "SECURITY", "SYSTEM", "LOGS"];
+const TABS = ["FLIGHT", "NAV", "TERRAIN", "TRAFFIC", "WEATHER", "ENVIRONMENT", "SENSE", "HEALTH", "FUEL", "LINK", "NOTICES", "E-COP", "CONFIDENCE", "DATA", "SECURITY", "SYSTEM", "TIMING", "LOGS"];
 
 export function Cockpit() {
   const { frame, eid } = useLive();
@@ -22,7 +23,19 @@ export function Cockpit() {
         <Panel title="Environment" actions={<DetachBtn view="environment" />} flush>{eid ? <Environment3D frame={frame} /> : <NoRun what="the environment view" />}</Panel>
         <Panel title="MFD" actions={<DetachBtn view="mfd" />} flush><Mfd /></Panel>
       </div>
+      <WindowLauncher />
       <StatusStrip />
+    </div>
+  );
+}
+
+function WindowLauncher() {
+  const { eid } = useLive();
+  return (
+    <div className="row" style={{ gap: 4, flexWrap: "wrap", padding: "4px 8px", borderTop: "1px solid var(--border)" }} data-testid="window-launcher">
+      <span className="small muted">PILOT WINDOWS (12)</span>
+      {PILOT_WINDOWS.map((w) => <button key={w.view} className="btn sm" title={`Open ${w.label} in its own window`}
+        onClick={() => window.open(`/window/${w.view}${eid ? `?exp=${eid}` : ""}`, `prism-${w.view}`, "width=1100,height=760")}>{w.label} ⧉</button>)}
     </div>
   );
 }
@@ -67,11 +80,18 @@ function MfdTab({ tab, frame, eid }: { tab: string; frame: any; eid: string }) {
       </div>
       {can("flight.command") && <><div className="hr" /><FlightCommand eid={eid} frame={frame} /></>}
     </div>;
+    case "NAV": return <NavigationView frame={frame} />;
+    case "TERRAIN": return <TerrainView frame={frame} />;
+    case "TRAFFIC": return <TrafficView frame={frame} />;
+    case "WEATHER": return <WeatherView frame={frame} />;
+    case "LINK": return <LinkView frame={frame} />;
+    case "NOTICES": return <NoticesView frame={frame} />;
+    case "TIMING": return <TimingView frame={frame} eid={eid} />;
     case "ENVIRONMENT": return <div className="col">
       <KV rows={Object.entries(frame.environment.observed ?? {}).map(([k, v]: any) => [k, <Val m={v} />])} />
       {frame.environment.configured && <><div className="hr" /><h4>Configured (controller reference)</h4><KV rows={Object.entries(frame.environment.configured).map(([k, v]) => [k, String(v)])} /></>}
-      <div className="hr" /><h4>Synthetic traffic (neutral, civil, fictional)</h4>
-      <KV rows={(frame.traffic ?? []).map((t: any) => [t.id, `${(t.alt_m * 3.281).toFixed(0)} ft · hdg ${t.hdg_deg.toFixed(0)}° · ${(t.gs_ms * 1.944).toFixed(0)} kt · ${t.classification}`])} />
+      <div className="hr" /><h4>Sensed traffic tracks (neutral, civil, synthetic)</h4>
+      <KV rows={(frame.traffic ?? []).map((t: any) => [t.track_id, `${t.alt_m != null ? `${(t.alt_m * 3.281).toFixed(0)} ft` : "altitude unknown"} · trk ${t.track_deg}° · ${t.ground_speed_kt} kt · ${t.status} · ${t.classification}`])} />
     </div>;
     case "SENSE": return <SourcesTable frame={frame} max={9999} onPick={() => nav("/sense")} />;
     case "HEALTH": return <div className="grid g2">

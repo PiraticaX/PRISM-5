@@ -102,7 +102,7 @@ def seed(db: Session) -> None:
                                               environment=settings.environment).first()
     if dv is None:
         db.add(DeploymentVersion(application_version=APP_VERSION, build_id=settings.build_id, environment=settings.environment,
-                                 profile=settings.deployment_profile, schema_revision="0002_terrain_revisions",
+                                 profile=settings.deployment_profile, schema_revision="0003_advisory_extensions",
                                  components={"backend": APP_VERSION, "simulation": "GRAM-1 1.0", "advisory_rules": "1.0.0",
                                              "fixtures": "1.2.0"}))
     else:

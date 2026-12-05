@@ -86,6 +86,13 @@ const STATUS: Record<string, [string, string]> = {
   COMMAND: ["accent", "⌖"], FLIGHT_PLAN: ["neutral", "≡"], COMMANDED: ["accent", "⌖"],
   STOPPING: ["caution", "■"], ARCHIVED: ["neutral", "▣"], idle: ["neutral", "–"], connecting: ["caution", "…"], ended: ["neutral", "■"],
 };
+Object.assign(STATUS, {
+  ESTIMATE: ["neutral dashed", "≈"], PREDICTION: ["neutral dashed", "→"], WITHHELD: ["caution", "⊘"], REFERENCE: ["neutral", "R"],
+  REFERENCE_TRUTH: ["neutral dashed", "R"], OBSERVED: ["nominal", "✓"], NOT_OBSERVED: ["caution", "?"], PENDING: ["caution", "…"],
+  TENTATIVE: ["caution", "?"], AGREE: ["nominal", "✓"], DISAGREE: ["caution", "≠"], WITHIN: ["nominal", "✓"], EXCEEDED: ["caution", "!"],
+  NOT_MEASURED: ["neutral dashed", "–"], CLEAR: ["nominal", "✓"], REVIEW: ["caution", "!"], CAUTION: ["critical", "▲"],
+  SIMULATED_REFERENCE: ["neutral dashed", "R"],
+});
 export function Tag({ s, label, title }: { s?: string | null; label?: ReactNode; title?: string }) {
   const key = s ?? "UNAVAILABLE";
   const base = key.split(":")[0].trim();

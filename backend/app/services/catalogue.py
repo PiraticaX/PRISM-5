@@ -32,14 +32,20 @@ CATEGORIES = [
     ("MSDF-HB-08", "Cockpit / mission video recording", "high-bandwidth/signal", PLANNED, [], "Generic recording format only; not implemented."),
     ("MSDF-HB-09", "Acoustic / vibration high-rate", "high-bandwidth/signal", SYNTH, ["LAB-VIB"], "Abstract bench vibration blocks."),
     ("MSDF-HB-10", "Laser ranging", "high-bandwidth/signal", UNSUP, [], "Not supported in laboratory scope."),
-    ("MSDF-NV-01", "Satellite navigation receiver", "navigation/warning/identification", REQ_AUTH, [], "No GNSS data generated."),
-    ("MSDF-NV-02", "Inertial navigation", "navigation/warning/identification", SYNTH, ["AHRS-1.PITCH", "AHRS-2.PITCH"], "Generic attitude only (AHRS-*)."),
+    ("MSDF-NV-01", "Satellite navigation receiver", "navigation/warning/identification", SYNTH, ["NAV-GNSS.X", "NAV-GNSS.Y", "NAV-GNSS.ALT"],
+     "Release 1.1: generic GNSS position in the fictional frame (sigma 4 m), with bounded laboratory degradation and outage."),
+    ("MSDF-NV-02", "Inertial navigation", "navigation/warning/identification", SYNTH, ["AHRS-1.PITCH", "AHRS-2.PITCH", "NAV-INS.X", "NAV-INS.Y"],
+     "Generic attitude (AHRS-*) and, from release 1.1, INS position with declared random-walk drift."),
     ("MSDF-NV-03", "Air data", "navigation/warning/identification", SYNTH, ["ADC-1.IAS", "ADC-2.IAS", "ADC-1.ALT", "ADC-2.ALT"], "Generic ISA air data (ADC-*)."),
     ("MSDF-NV-04", "Attitude and heading reference", "navigation/warning/identification", SYNTH, ["AHRS-1.HDG", "AHRS-2.HDG"], "Generic AHRS."),
-    ("MSDF-NV-05", "Radio altimeter", "navigation/warning/identification", PLANNED, [], "Not implemented."),
-    ("MSDF-NV-06", "Terrain awareness", "navigation/warning/identification", PLANNED, [], "Fictional terrain exists; no warning function implemented."),
-    ("MSDF-NV-07", "Traffic / collision-avoidance surveillance", "navigation/warning/identification", REF_ONLY, [],
-     "Neutral synthetic traffic is rendered for context only; no surveillance processing."),
+    ("MSDF-NV-05", "Radio altimeter", "navigation/warning/identification", SYNTH, ["RALT"],
+     "Release 1.1: generic radio height over fictional terrain; NOT_APPLICABLE above 2500 ft."),
+    ("MSDF-NV-06", "Terrain awareness", "navigation/warning/identification", SYNTH, ["NAV-GNSS.X", "NAV-INS.X", "ADC-1.ALT", "RALT"],
+     "Release 1.1: laboratory terrain-clearance research product over fictional procedural terrain (derived; not a certified "
+     "terrain-awareness function)."),
+    ("MSDF-NV-07", "Traffic / collision-avoidance surveillance", "navigation/warning/identification", SYNTH, [],
+     "Release 1.1: abstract sensing and tracking of neutral synthetic civil traffic only (cooperative reports, range-bearing, "
+     "visual contact); no identification, intent or classification. Not a certified collision-avoidance function."),
     ("MSDF-NV-08", "Weather radar", "navigation/warning/identification", REF_ONLY, [], "Environment configured directly; no radar."),
     ("MSDF-NV-09", "Automatic dependent surveillance", "navigation/warning/identification", REF_ONLY, [], "Not implemented."),
     ("MSDF-NV-10", "Identification (IFF)", "navigation/warning/identification", REF_ONLY, [], "Excluded from laboratory scope."),
@@ -63,9 +69,18 @@ CATEGORIES = [
 assert len(CATEGORIES) == 35
 
 
+RELEASE_1_1_UPDATED = {"MSDF-NV-01", "MSDF-NV-02", "MSDF-NV-05", "MSDF-NV-06", "MSDF-NV-07"}
+
+
 def seed(db: Session) -> None:
     for cid, name, group, status, linked, note in CATEGORIES:
-        if db.get(DataSource, cid):
+        ex = db.get(DataSource, cid)
+        if ex is not None and cid in RELEASE_1_1_UPDATED and ex.implementation_status != status:   # release 1.1 status change
+            ex.implementation_status, ex.availability = status, "available" if linked else "unavailable"
+            ex.integration_status = "mocked" if status == SYNTH else ex.integration_status
+            ex.description = f"Provisional MSDF inventory category. {note}"
+            ex.validation_evidence = [{"linked_sources": linked}]
+        if ex is not None:
             continue
         db.add(DataSource(id=cid, display_name=name, family="msdf-category", category_group=group,
                           description=f"Provisional MSDF inventory category. {note}", representation="category",
