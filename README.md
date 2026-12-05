@@ -29,7 +29,7 @@ export PRISM_KEYSTORE_KEY=$(python3 -c 'import secrets,base64;print(base64.b64en
 
 # 2. backend
 cd backend && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-python -m app.cli migrate && mkdir -p ../var
+python -m app.cli migrate && mkdir -p ../var                                      # schema + reference data (roles, scenarios)
 python -m app.cli bootstrap-admin --username admin --output ../var/admin.json      # one-time password, mode 0600
 python -m app.cli provision-demo-users --days 14 --output ../var/demo-users.json  # five demo roles
 

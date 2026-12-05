@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T02:39:56.464797+00:00",
+  "generated_at": "2026-12-05T04:35:28.135681+00:00",
   "suite": "backend-pytest",
   "cases": {
     "VV-001": {
@@ -9,43 +9,43 @@
           "test": "tests/test_vv_access.py::test_authorised_login_and_me",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.005
+          "duration_s": 0.007
         },
         {
           "test": "tests/test_vv_access.py::test_bad_password_generic_message_and_audited",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.147
+          "duration_s": 0.182
         },
         {
           "test": "tests/test_vv_access.py::test_unauthenticated_rejected",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.008
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_lockout_after_repeated_failures",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.337
+          "duration_s": 0.519
         },
         {
           "test": "tests/test_vv_access.py::test_session_lock_unlock",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.192
+          "duration_s": 0.261
         },
         {
           "test": "tests/test_vv_access.py::test_password_policy_and_admin_created_user",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.272
+          "duration_s": 0.339
         },
         {
           "test": "tests/test_vv_access.py::test_admin_reset_code_flow",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.147
+          "duration_s": 0.197
         }
       ]
     },
@@ -56,55 +56,55 @@
           "test": "tests/test_vv_access.py::test_role_separation[pilot-post-/api/experiments-body0]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.007
+          "duration_s": 0.01
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[visitor-post-/api/data/datasets-body1]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.007
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[pilot-get-/api/audit/verify-None]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.008
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[engineer-post-/api/models/versions/HEALTH-ANOMALY:1.0.0/decision-body3]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.007
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[admin-post-/api/models/versions/HEALTH-ANOMALY:1.0.0/decision-body4]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.007
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[controller-get-/api/admin/users-None]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.007
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[reviewer-post-/api/crypto/keys-body6]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.008
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[visitor-post-/api/reports/evidence-packages-body7]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.01
+          "duration_s": 0.012
         },
         {
           "test": "tests/test_vv_access.py::test_denials_audited",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.014
+          "duration_s": 0.015
         }
       ]
     },
@@ -115,7 +115,7 @@
           "test": "tests/test_vv_scenarios.py::test_scenario_creation_persists",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.051
+          "duration_s": 0.054
         }
       ]
     },
@@ -126,13 +126,13 @@
           "test": "tests/test_vv_scenarios.py::test_invalid_configuration_detected_not_repaired",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.073
+          "duration_s": 0.083
         },
         {
           "test": "tests/test_vv_scenarios.py::test_demo_workspace_requires_approved_and_separation_of_duties",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.059
+          "duration_s": 0.057
         }
       ]
     },
@@ -143,7 +143,7 @@
           "test": "tests/test_vv_scenarios.py::test_initialisation_loads_approved_configuration",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.162
+          "duration_s": 0.183
         }
       ]
     },
@@ -154,13 +154,13 @@
           "test": "tests/test_vv_runtime.py::test_dual_console_same_run_identity_and_truth_isolation",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.36
+          "duration_s": 0.407
         },
         {
           "test": "tests/test_vv_runtime.py::test_ws_rejects_missing_or_bad_auth",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.015
+          "duration_s": 0.019
         }
       ]
     },
@@ -171,13 +171,13 @@
           "test": "tests/test_vv_runtime.py::test_lifecycle_transitions",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.8
+          "duration_s": 0.878
         },
         {
           "test": "tests/test_vv_runtime.py::test_idempotency_key",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.029
+          "duration_s": 0.072
         }
       ]
     },
@@ -188,13 +188,13 @@
           "test": "tests/test_vv_runtime.py::test_recording_evidence_and_replay",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.542
+          "duration_s": 0.573
         },
         {
           "test": "tests/test_vv_runtime.py::test_storage_fault_reported_not_hidden",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.468
+          "duration_s": 0.621
         }
       ]
     },
@@ -205,13 +205,19 @@
           "test": "tests/test_vv_quality.py::test_missing_data_labelled_missing",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.129
+          "duration_s": 0.147
         },
         {
           "test": "tests/test_vv_quality.py::test_missing_never_zero_filled",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.009
+          "duration_s": 0.011
+        },
+        {
+          "test": "tests/test_vv_quality.py::test_availability_bounded_and_counts_consistent",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.444
         }
       ]
     },
@@ -222,13 +228,13 @@
           "test": "tests/test_vv_quality.py::test_invalid_records_rejected_and_quarantined",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.108
+          "duration_s": 0.25
         },
         {
           "test": "tests/test_vv_quality.py::test_signature_calibration_duplicate_faults",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.347
+          "duration_s": 0.37
         }
       ]
     },
@@ -239,7 +245,7 @@
           "test": "tests/test_vv_quality.py::test_stale_observation_status",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.316
+          "duration_s": 0.185
         }
       ]
     },
@@ -250,7 +256,7 @@
           "test": "tests/test_vv_quality.py::test_conflicting_evidence_explicit",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.312
+          "duration_s": 0.351
         }
       ]
     },
@@ -261,7 +267,7 @@
           "test": "tests/test_vv_models.py::test_evaluation_linked_to_exact_version_and_governed_activation",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.423
+          "duration_s": 0.503
         }
       ]
     },
@@ -272,7 +278,7 @@
           "test": "tests/test_vv_models.py::test_unapproved_model_activation_blocked",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.03
+          "duration_s": 0.035
         }
       ]
     },
@@ -283,13 +289,13 @@
           "test": "tests/test_vv_research.py::test_qio_comparison_comparable",
           "status": "PASS",
           "reason": null,
-          "duration_s": 5.524
+          "duration_s": 7.085
         },
         {
           "test": "tests/test_vv_research.py::test_qio_input_validation",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.02
+          "duration_s": 0.028
         }
       ]
     },
@@ -300,13 +306,13 @@
           "test": "tests/test_vv_crypto.py::test_crypto_suite_all_pass",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.06
+          "duration_s": 0.101
         },
         {
           "test": "tests/test_vv_crypto.py::test_sign_verify_roundtrip",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.027
+          "duration_s": 0.044
         }
       ]
     },
@@ -317,19 +323,19 @@
           "test": "tests/test_vv_crypto.py::test_crypto_suite_all_pass",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.06
+          "duration_s": 0.101
         },
         {
           "test": "tests/test_vv_crypto.py::test_modified_message_and_revoked_key_rejected",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.057
+          "duration_s": 0.082
         },
         {
           "test": "tests/test_vv_crypto.py::test_evidence_package_manifest_and_tamper_detection",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.473
+          "duration_s": 0.567
         }
       ]
     },
@@ -340,13 +346,13 @@
           "test": "tests/test_vv_zz_audit.py::test_audit_chain_intact_and_events_preserved",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.06
+          "duration_s": 0.069
         },
         {
           "test": "tests/test_vv_zz_audit.py::test_audit_append_only_enforced_by_database",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.015
+          "duration_s": 0.017
         },
         {
           "test": "tests/test_vv_zz_audit.py::test_audit_scrubs_secrets",
@@ -358,7 +364,7 @@
           "test": "tests/test_vv_zz_audit.py::test_own_audit_scope",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.202
+          "duration_s": 0.062
         }
       ]
     },
@@ -369,7 +375,7 @@
           "test": "tests/test_vv_runtime.py::test_recording_evidence_and_replay",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.542
+          "duration_s": 0.573
         }
       ]
     },
@@ -380,7 +386,7 @@
           "test": "tests/test_vv_backup.py::test_backup_and_restore",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.484
+          "duration_s": 0.545
         }
       ]
     },
@@ -391,7 +397,7 @@
           "test": "tests/test_vv_offline.py::test_core_features_without_internet",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.556
+          "duration_s": 0.582
         }
       ]
     },
@@ -402,13 +408,13 @@
           "test": "tests/test_vv_quality.py::test_service_interruption_reported",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.385
+          "duration_s": 0.453
         },
         {
           "test": "tests/test_vv_quality.py::test_crypto_service_interruption",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.143
+          "duration_s": 0.148
         }
       ]
     },
@@ -419,7 +425,7 @@
           "test": "tests/test_vv_crypto.py::test_evidence_package_manifest_and_tamper_detection",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.473
+          "duration_s": 0.567
         }
       ]
     },
@@ -430,13 +436,13 @@
           "test": "tests/test_vv_zz_audit.py::test_version_identifiable",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.024
+          "duration_s": 0.032
         },
         {
           "test": "tests/test_vv_zz_audit.py::test_startup_preflight_real_checks",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.015
+          "duration_s": 0.018
         }
       ]
     }

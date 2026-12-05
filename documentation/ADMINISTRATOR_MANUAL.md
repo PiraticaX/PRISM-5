@@ -17,7 +17,7 @@ sudo -u postgres psql -c "CREATE ROLE prism LOGIN PASSWORD '<local password>'" -
 export PRISM_DATABASE_URL=postgresql+psycopg://prism:<local password>@localhost:5432/prism
 export PRISM_KEYSTORE_KEY=<32 random bytes, base64>     # python3 -c 'import secrets,base64;print(base64.b64encode(secrets.token_bytes(32)).decode())'
 cd backend && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-python -m app.cli migrate
+python -m app.cli migrate          # schema upgrade, then reference data (roles, workspaces, scenarios, catalogue)
 cd ../frontend && npm ci && npm run build && cd ../backend
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```

@@ -27,7 +27,7 @@ corresponding status (UNSUPPORTED, NOT_RUN, EPHEMERAL, infeasible, …).
 | KL-16 | **Keystore is EPHEMERAL when `PRISM_KEYSTORE_KEY` is unset**: keys cannot be opened after restart and are retired. | PF-06 WARN, UI banner; set the key for persistent operation. |
 | KL-17 | **Typography:** DIN 1451 is not freely licensed; **Barlow Semi Condensed** (OFL) is used as the DIN substitute. | Visual difference only. |
 | KL-18 | E-COP is a deterministic intent/keyword engine; questions outside the approved intents receive an UNAVAILABLE / clarification answer rather than free-form text. | By design (no external AI, no hallucination). |
-| KL-19 | Single-node runtime: experiment runtimes live in one process; a restart marks running experiments FAILED (reported). No horizontal scaling. | Run one instance; sticky sessions on the ALB. |
+| KL-19 | Single-node runtime: experiment runtimes live in one process; a clean shutdown (SIGTERM) stops and finalises live runs (COMPLETED); after a crash or kill, the next start marks runs that were live FAILED with the reason shown. No horizontal scaling. | Run one instance; sticky sessions on the ALB. |
 | KL-20 | Recordings are JSON Lines + binary blobs (Parquet is used for datasets, not for recordings). | Adequate at laboratory rates; convert for large-scale analysis. |
 | KL-21 | No MFA or external identity provider; no password-history check. | Use on controlled networks. |
 | KL-22 | No GPU acceleration; compute check reports GPU unavailable. | All workloads sized for CPU. |

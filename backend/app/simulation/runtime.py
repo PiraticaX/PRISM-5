@@ -294,7 +294,6 @@ class ExperimentRuntime:
             self._account(rec, res, tags, t)
             if not res["accepted"] or res["validity"] != "VALID":
                 retained.append(self._envelope(rec, res, "quarantine" if not res["accepted"] else "non-valid"))
-        self.expected_records += sum(s.rate_hz for s in self.sources.values()) * self.dt
         self._update_status(t)
         self._update_conflicts(t)
         self.tick_count += 1
@@ -331,6 +330,9 @@ class ExperimentRuntime:
             if t + 1e-9 < self.next_due[sid]:
                 continue
             self.next_due[sid] = max(self.next_due[sid] + sd.period_s, t - sd.period_s)
+            # Expected = scheduled emission slots (faults drop records after this point), so accepted
+            # can never exceed expected and availability stays within 0-100 %.
+            self.expected_records += 1
             self.seq[sid] += 1
             self.obs_counter += 1
             payload_ref = None

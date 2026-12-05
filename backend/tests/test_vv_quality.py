@@ -143,3 +143,18 @@ def test_fuel_estimates_labelled(exp):
     for s in snap["subsystems"].values():
         if s:
             assert s["data_type"] in ("SIMULATED_OBSERVATION", "MEASURED", "UNAVAILABLE")
+
+
+@pytest.mark.vv("VV-009")
+def test_availability_bounded_and_counts_consistent(users):
+    """Availability is accepted / scheduled records, so it can never exceed 100 %, including at run start."""
+    u = users["controller"]
+    eid = run_experiment(u, "SCN-DEMO-01-R1", ticks=1)
+    q = u.get(f"/api/experiments/{eid}/snapshot").json()["quality"]
+    assert q["accepted"] <= q["expected_records"]
+    assert 0.0 <= q["availability_pct"] <= 100.0
+    step(u, eid, 40)
+    q = u.get(f"/api/experiments/{eid}/snapshot").json()["quality"]
+    assert q["accepted"] <= q["expected_records"]
+    assert 95.0 <= q["availability_pct"] <= 100.0
+    stop_and_wait(u, eid)

@@ -25,7 +25,7 @@ First complete release of the QIRIS PRISM-LAB laboratory platform.
 
 ### Verification summary
 
-Backend: 68/68 pytest cases passed (VV-001 … VV-024). Frontend E2E: see TEST_REPORT for the run
+Backend: 69/69 pytest cases passed (VV-001 … VV-024). Frontend E2E: see TEST_REPORT for the run
 included in this release. Deployment: Docker build, compose, offline install, backup/restore
 executed; AWS Terraform NOT RUN.
 

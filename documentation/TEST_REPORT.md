@@ -7,10 +7,10 @@ nothing is marked PASS unless it ran. Items that could not run are marked **NOT 
 
 | Suite | Executed | Passed | Failed | Not run | Output |
 |---|---|---|---|---|---|
-| Backend verification & validation (pytest, real PostgreSQL 16) | 68 | 68 | 0 | 0 | `reports/backend-junit.xml`, `reports/vv_results.json` |
+| Backend verification & validation (pytest, real PostgreSQL 16) | 69 | 69 | 0 | 0 | `reports/backend-junit.xml`, `reports/vv_results.json` |
 | Frontend end-to-end (Playwright 1.63, Chromium, against the real running server) | 21 | 21 | 0 | 0 | `reports/e2e-junit.xml`, `reports/e2e-results.json` |
 | PQC laboratory suite (in-application) | 27 | 27 | 0 | 0 | `crypto_test_runs` table; PRISM-SHIELD |
-| Deployment and tooling checks | 9 | 9 | 0 | 3 | `reports/deployment-tests.md` |
+| Deployment and tooling checks | 10 | 10 | 0 | 3 | `reports/deployment-tests.md` |
 | Performance and resolution measurement | executed | — | — | — | `reports/performance.json` |
 
 **VV-001 … VV-025: 25 of 25 cases PASS** (at least one executed test each; none NOT RUN).
@@ -38,7 +38,7 @@ The Validation Centre module displays the same results inside the application, r
 | VV-006 | Dual-console state | Same run identity | 2/2 PASS | 2/2 PASS | **PASS** |
 | VV-007 | Pause/resume | Valid transitions | 2/2 PASS | — | **PASS** |
 | VV-008 | Recording | Evidence captured | 2/2 PASS | — | **PASS** |
-| VV-009 | Missing data | Labelled missing | 2/2 PASS | 1/1 PASS | **PASS** |
+| VV-009 | Missing data | Labelled missing | 3/3 PASS | 1/1 PASS | **PASS** |
 | VV-010 | Invalid record | Rejected or quarantined | 2/2 PASS | — | **PASS** |
 | VV-011 | Stale observation | Correct status | 1/1 PASS | — | **PASS** |
 | VV-012 | Conflicting evidence | Explicit conflict | 1/1 PASS | — | **PASS** |
@@ -85,27 +85,27 @@ text tokens, disabled controls explain why); it is not a manual WCAG audit (KL-3
 
 | Test | Result | Time s |
 |---|---|---|
-| `test_datasets::test_generate_validate_reproducible[LAB-TEMP]` | PASS | 1.12 |
-| `test_datasets::test_generate_validate_reproducible[LAB-PRESS]` | PASS | 0.04 |
-| `test_datasets::test_generate_validate_reproducible[LAB-HEALTH]` | PASS | 0.04 |
-| `test_datasets::test_generate_validate_reproducible[LAB-VIB]` | PASS | 0.05 |
-| `test_datasets::test_generate_validate_reproducible[LAB-IMG]` | PASS | 0.09 |
-| `test_datasets::test_generate_validate_reproducible[LAB-EVENT]` | PASS | 0.04 |
-| `test_datasets::test_generate_validate_reproducible[LAB-SCALAR]` | PASS | 0.04 |
-| `test_datasets::test_generate_validate_reproducible[LAB-TEMP-PAIR]` | PASS | 0.31 |
+| `test_datasets::test_generate_validate_reproducible[LAB-TEMP]` | PASS | 1.44 |
+| `test_datasets::test_generate_validate_reproducible[LAB-PRESS]` | PASS | 0.05 |
+| `test_datasets::test_generate_validate_reproducible[LAB-HEALTH]` | PASS | 0.08 |
+| `test_datasets::test_generate_validate_reproducible[LAB-VIB]` | PASS | 0.06 |
+| `test_datasets::test_generate_validate_reproducible[LAB-IMG]` | PASS | 0.12 |
+| `test_datasets::test_generate_validate_reproducible[LAB-EVENT]` | PASS | 0.05 |
+| `test_datasets::test_generate_validate_reproducible[LAB-SCALAR]` | PASS | 0.05 |
+| `test_datasets::test_generate_validate_reproducible[LAB-TEMP-PAIR]` | PASS | 0.29 |
 | `test_datasets::test_generate_validate_reproducible[GRAM1-TELEMETRY]` | PASS | 0.06 |
 | `test_datasets::test_fixed_binary_size_exact` | PASS | 0.01 |
-| `test_datasets::test_creator_cannot_approve_and_unapproved_not_exported` | PASS | 0.04 |
+| `test_datasets::test_creator_cannot_approve_and_unapproved_not_exported` | PASS | 0.03 |
 | `test_datasets::test_reference_truth_restricted` | PASS | 0.02 |
-| `test_datasets::test_storage_calculator_handbook_reference` | PASS | 0.01 |
+| `test_datasets::test_storage_calculator_handbook_reference` | PASS | 0.02 |
 | `test_datasets::test_catalogue_35_categories` | PASS | 0.01 |
 | `test_vv_access::test_authorised_login_and_me` | PASS | 0.01 |
-| `test_vv_access::test_bad_password_generic_message_and_audited` | PASS | 0.15 |
+| `test_vv_access::test_bad_password_generic_message_and_audited` | PASS | 0.18 |
 | `test_vv_access::test_unauthenticated_rejected` | PASS | 0.01 |
-| `test_vv_access::test_lockout_after_repeated_failures` | PASS | 0.34 |
-| `test_vv_access::test_session_lock_unlock` | PASS | 0.19 |
-| `test_vv_access::test_password_policy_and_admin_created_user` | PASS | 0.27 |
-| `test_vv_access::test_admin_reset_code_flow` | PASS | 0.15 |
+| `test_vv_access::test_lockout_after_repeated_failures` | PASS | 0.52 |
+| `test_vv_access::test_session_lock_unlock` | PASS | 0.26 |
+| `test_vv_access::test_password_policy_and_admin_created_user` | PASS | 0.34 |
+| `test_vv_access::test_admin_reset_code_flow` | PASS | 0.20 |
 | `test_vv_access::test_role_separation[pilot-post-/api/experiments-body0]` | PASS | 0.01 |
 | `test_vv_access::test_role_separation[visitor-post-/api/data/datasets-body1]` | PASS | 0.01 |
 | `test_vv_access::test_role_separation[pilot-get-/api/audit/verify-None]` | PASS | 0.01 |
@@ -114,45 +114,47 @@ text tokens, disabled controls explain why); it is not a manual WCAG audit (KL-3
 | `test_vv_access::test_role_separation[controller-get-/api/admin/users-None]` | PASS | 0.01 |
 | `test_vv_access::test_role_separation[reviewer-post-/api/crypto/keys-body6]` | PASS | 0.01 |
 | `test_vv_access::test_role_separation[visitor-post-/api/reports/evidence-packages-body7]` | PASS | 0.01 |
-| `test_vv_access::test_denials_audited` | PASS | 0.01 |
-| `test_vv_backup::test_backup_and_restore` | PASS | 0.48 |
-| `test_vv_crypto::test_crypto_suite_all_pass` | PASS | 0.06 |
-| `test_vv_crypto::test_sign_verify_roundtrip` | PASS | 0.03 |
-| `test_vv_crypto::test_modified_message_and_revoked_key_rejected` | PASS | 0.06 |
-| `test_vv_crypto::test_kem_and_hybrid` | PASS | 0.06 |
-| `test_vv_crypto::test_evidence_package_manifest_and_tamper_detection` | PASS | 0.47 |
-| `test_vv_models::test_unapproved_model_activation_blocked` | PASS | 0.96 |
-| `test_vv_models::test_evaluation_linked_to_exact_version_and_governed_activation` | PASS | 0.42 |
-| `test_vv_offline::test_core_features_without_internet` | PASS | 0.56 |
-| `test_vv_quality::test_missing_data_labelled_missing` | PASS | 0.27 |
+| `test_vv_access::test_denials_audited` | PASS | 0.02 |
+| `test_vv_backup::test_backup_and_restore` | PASS | 0.55 |
+| `test_vv_crypto::test_crypto_suite_all_pass` | PASS | 0.10 |
+| `test_vv_crypto::test_sign_verify_roundtrip` | PASS | 0.04 |
+| `test_vv_crypto::test_modified_message_and_revoked_key_rejected` | PASS | 0.08 |
+| `test_vv_crypto::test_kem_and_hybrid` | PASS | 0.08 |
+| `test_vv_crypto::test_evidence_package_manifest_and_tamper_detection` | PASS | 0.57 |
+| `test_vv_models::test_unapproved_model_activation_blocked` | PASS | 1.24 |
+| `test_vv_models::test_evaluation_linked_to_exact_version_and_governed_activation` | PASS | 0.50 |
+| `test_vv_offline::test_core_features_without_internet` | PASS | 0.58 |
+| `test_vv_quality::test_missing_data_labelled_missing` | PASS | 0.31 |
 | `test_vv_quality::test_missing_never_zero_filled` | PASS | 0.01 |
-| `test_vv_quality::test_invalid_records_rejected_and_quarantined` | PASS | 0.11 |
-| `test_vv_quality::test_stale_observation_status` | PASS | 0.32 |
-| `test_vv_quality::test_conflicting_evidence_explicit` | PASS | 0.31 |
-| `test_vv_quality::test_signature_calibration_duplicate_faults` | PASS | 0.35 |
-| `test_vv_quality::test_service_interruption_reported` | PASS | 0.39 |
-| `test_vv_quality::test_crypto_service_interruption` | PASS | 0.14 |
-| `test_vv_quality::test_fuel_estimates_labelled` | PASS | 0.24 |
-| `test_vv_research::test_qio_comparison_comparable` | PASS | 5.53 |
-| `test_vv_research::test_qio_input_validation` | PASS | 0.02 |
-| `test_vv_research::test_navigation_classical_agree_and_revision` | PASS | 0.73 |
-| `test_vv_research::test_fusion_workbench` | PASS | 0.10 |
-| `test_vv_runtime::test_dual_console_same_run_identity_and_truth_isolation` | PASS | 0.36 |
-| `test_vv_runtime::test_ws_rejects_missing_or_bad_auth` | PASS | 0.01 |
-| `test_vv_runtime::test_lifecycle_transitions` | PASS | 0.80 |
-| `test_vv_runtime::test_idempotency_key` | PASS | 0.03 |
-| `test_vv_runtime::test_recording_evidence_and_replay` | PASS | 0.54 |
-| `test_vv_runtime::test_storage_fault_reported_not_hidden` | PASS | 0.47 |
-| `test_vv_scenarios::test_scenario_creation_persists` | PASS | 0.05 |
-| `test_vv_scenarios::test_invalid_configuration_detected_not_repaired` | PASS | 0.07 |
+| `test_vv_quality::test_invalid_records_rejected_and_quarantined` | PASS | 0.25 |
+| `test_vv_quality::test_stale_observation_status` | PASS | 0.19 |
+| `test_vv_quality::test_conflicting_evidence_explicit` | PASS | 0.35 |
+| `test_vv_quality::test_signature_calibration_duplicate_faults` | PASS | 0.37 |
+| `test_vv_quality::test_service_interruption_reported` | PASS | 0.45 |
+| `test_vv_quality::test_crypto_service_interruption` | PASS | 0.15 |
+| `test_vv_quality::test_fuel_estimates_labelled` | PASS | 0.01 |
+| `test_vv_quality::test_availability_bounded_and_counts_consistent` | PASS | 0.89 |
+| `test_vv_research::test_qio_comparison_comparable` | PASS | 7.09 |
+| `test_vv_research::test_qio_input_validation` | PASS | 0.03 |
+| `test_vv_research::test_navigation_classical_agree_and_revision` | PASS | 0.84 |
+| `test_vv_research::test_fusion_workbench` | PASS | 0.14 |
+| `test_vv_runtime::test_dual_console_same_run_identity_and_truth_isolation` | PASS | 0.41 |
+| `test_vv_runtime::test_ws_rejects_missing_or_bad_auth` | PASS | 0.02 |
+| `test_vv_runtime::test_lifecycle_transitions` | PASS | 0.88 |
+| `test_vv_runtime::test_idempotency_key` | PASS | 0.07 |
+| `test_vv_runtime::test_recording_evidence_and_replay` | PASS | 0.57 |
+| `test_vv_runtime::test_storage_fault_reported_not_hidden` | PASS | 0.62 |
+| `test_vv_scenarios::test_scenario_creation_persists` | PASS | 0.06 |
+| `test_vv_scenarios::test_invalid_configuration_detected_not_repaired` | PASS | 0.08 |
 | `test_vv_scenarios::test_demo_workspace_requires_approved_and_separation_of_duties` | PASS | 0.06 |
-| `test_vv_scenarios::test_initialisation_loads_approved_configuration` | PASS | 0.16 |
-| `test_vv_zz_audit::test_audit_chain_intact_and_events_preserved` | PASS | 0.06 |
+| `test_vv_scenarios::test_initialisation_loads_approved_configuration` | PASS | 0.18 |
+| `test_vv_zz_audit::test_audit_chain_intact_and_events_preserved` | PASS | 0.07 |
 | `test_vv_zz_audit::test_audit_append_only_enforced_by_database` | PASS | 0.02 |
 | `test_vv_zz_audit::test_audit_scrubs_secrets` | PASS | 0.00 |
-| `test_vv_zz_audit::test_own_audit_scope` | PASS | 0.20 |
+| `test_vv_zz_audit::test_own_audit_scope` | PASS | 0.06 |
 | `test_vv_zz_audit::test_version_identifiable` | PASS | 0.03 |
-| `test_vv_zz_audit::test_startup_preflight_real_checks` | PASS | 0.03 |
+| `test_vv_zz_audit::test_startup_preflight_real_checks` | PASS | 0.04 |
+
 ## End-to-end test cases (actual results)
 
 | Spec | Test | Result | Time s |
@@ -193,7 +195,8 @@ text tokens, disabled controls explain why); it is not a manual WCAG audit (KL-3
 | D-09 | `terraform validate` / `plan` (infrastructure/aws) | — | **NOT RUN** | the build environment's tool policy refused execution of a downloaded Terraform binary; no AWS account available. HCL syntax parsed with python-hcl2: 4/4 `.tf` files parse |
 | D-10 | AWS deployment (apply, ALB, SSM) | — | **NOT RUN** | no AWS account in scope |
 | D-11 | Physical air-gapped host install | — | **NOT RUN** | only simulated by removing images and forbidding pulls (D-06) |
-| D-12 | Final-code image rebuild (`docker build`) + `compose up` + preflight + log scan | 2026-12-05 | PASS | image `prism-lab:1.0.0` (909 MB), uid 10001; container healthy; preflight 11/11 PASS; 0 secret-pattern matches in logs |
+| D-12 | Final-code image rebuild + fresh database: `compose up db` → `run app migrate` → `run app provision-demo-users` (before the app ever started) → `up app` → preflight → log scan | 2026-12-05 | PASS | image `prism-lab:1.0.0` (909 MB), uid 10001; migrate seeds reference data; 5 demo accounts; container healthy; preflight 11/11 PASS; 0 secret-pattern matches in logs |
+| D-13 | Clean terminal install from the release ZIP (no Docker), per README §Quick start: new database role and database, venv + `pip install`, `migrate`, `bootstrap-admin`, `provision-demo-users`, `npm ci && npm run build`, `uvicorn` | 2026-12-05 | PASS | first attempt FAILED at `bootstrap-admin` (roles not seeded) → fixed (`migrate` seeds); re-run: preflight 11/11 PASS, experiment RUNNING, availability 99.4–99.9 %, pilot snapshot without controller truth, pilot stop → 403 |
 
 ## Performance
 
@@ -231,4 +234,6 @@ These are laboratory measurements on one host; they are not real-time guarantees
 * Top-bar subtitle wrapped and clipped at 1600 px → hidden below 1840 px, no wrapping.
 * PFD drawn vertically centred leaving a blank band → top-aligned.
 * E2E suite exceeded the server's per-IP sign-in rate limit (20/min, working as designed) → tests reuse one session per user.
+* **Fresh install:** `bootstrap-admin` failed on a new database because reference data (roles) was only seeded at first server start → `migrate` now seeds reference data. Found by a clean terminal install from the release ZIP.
+* **Availability above 100 %:** each source's first record at t = 0 was not counted as expected → expected records now count scheduled emission slots; regression test `test_availability_bounded_and_counts_consistent`.
 * Restore script mis-handled a storage directory not named `storage` → fixed and re-tested.

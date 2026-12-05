@@ -62,7 +62,7 @@ verified by review/execution outside an automated test · **PARTIAL** = implemen
 | 32 | AWS hosted demonstration | `infrastructure/aws/` Terraform (EC2, ALB, SSM, restricted CIDR) | HCL parse only | NOT RUN | KL-05, KL-30, KL-32 |
 | 33 | Responsive & multi-monitor | Breakpoints in `app.css`; detached windows | `measure_performance.mjs`: no overflow at 1600×1000 … 3840×2160 | MET | |
 | 34 | Performance measured with hardware recorded | `reports/performance.json`; live display-rate indicator in cockpit | Performance measurement (tick p95 3.73 ms; API p95 < 12 ms) | MET | KL-34 |
-| 35 | Software testing | 68 backend + 21 E2E tests; NOT RUN items listed | `TEST_REPORT.md` | MET | KL-33 |
+| 35 | Software testing | 69 backend + 21 E2E tests; NOT RUN items listed | `TEST_REPORT.md` | MET | KL-33 |
 | 36 | 23 engineering documents | `README.md` + `documentation/*.md` | File inventory | MET | |
 | 37 | Project directory | Repository layout per `README.md` | Inspection | MET | |
 | 38 | Demonstration experience | `DEMONSTRATION_GUIDE.md` (26 steps), demo provisioning CLI | E2E operations suite follows the same flow | MET | |
@@ -82,7 +82,7 @@ verified by review/execution outside an automated test · **PARTIAL** = implemen
 | VV-006 | Dual console | BE `test_dual_console_same_run_identity_and_truth_isolation`, `test_ws_rejects_missing_or_bad_auth`; E2E dual-console, detached PFD | PASS |
 | VV-007 | Pause / resume | BE `test_lifecycle_transitions`, `test_idempotency_key` | PASS |
 | VV-008 | Recording | BE `test_recording_evidence_and_replay`, `test_storage_fault_reported_not_hidden` | PASS |
-| VV-009 | Missing data | BE `test_missing_data_labelled_missing`, `test_missing_never_zero_filled`; E2E fault via UI | PASS |
+| VV-009 | Missing data | BE `test_missing_data_labelled_missing`, `test_missing_never_zero_filled`, `test_availability_bounded_and_counts_consistent`; E2E fault via UI | PASS |
 | VV-010 | Invalid data | BE `test_invalid_records_rejected_and_quarantined` | PASS |
 | VV-011 | Stale data | BE `test_stale_observation_status` | PASS |
 | VV-012 | Conflicting evidence | BE `test_conflicting_evidence_explicit`, `test_signature_calibration_duplicate_faults` | PASS |

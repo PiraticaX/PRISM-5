@@ -1,6 +1,6 @@
 """PRISM-LAB administration CLI.
 
-    python -m app.cli migrate                    # alembic upgrade head
+    python -m app.cli migrate                    # alembic upgrade head, then seed reference data
     python -m app.cli seed                       # reference data (roles, workspaces, scenarios, catalogue, keys)
     python -m app.cli bootstrap-admin --username admin
     python -m app.cli provision-demo-users [--days 14] [--output FILE]
@@ -39,7 +39,9 @@ def cmd_migrate(_a) -> int:
     cfg.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "migrations"))
     command.upgrade(cfg, "head")
     print("schema at head")
-    return 0
+    # Reference data (roles, workspaces, scenarios, catalogue) is required before any account can be
+    # created; seeding is idempotent and also runs at server start-up.
+    return cmd_seed(_a)
 
 
 def cmd_seed(_a) -> int:
