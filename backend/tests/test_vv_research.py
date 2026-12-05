@@ -41,7 +41,7 @@ def test_qio_comparison_comparable(users):
 @pytest.mark.vv("VV-015")
 def test_qio_input_validation(users):
     u = users["engineer"]
-    assert u.post("/api/research/benchmarks", json={"problem_class": "weapon-target", "size": 10, "seed": 1}).status_code == 422
+    assert u.post("/api/research/benchmarks", json={"problem_class": "weapon-target", "size": 10, "seed": 1}).status_code == 422  # prohibited class is refused
     b = u.post("/api/research/benchmarks", json={"problem_class": "qubo-random", "size": 30, "seed": 1}).json()
     assert b["reference_solution"] is None
     r = u.post("/api/research/qio/runs", json={"benchmark_id": b["id"], "methods": ["exhaustive"]})
