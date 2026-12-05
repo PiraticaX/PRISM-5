@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import APP_NAME, APP_VERSION, errors
 from .config import REPO_ROOT, ensure_dirs, settings
-from .routers import admin, audit, auth, crypto, data, docs, ecop, experiments, models, reports, research, scenarios, system, validation
+from .routers import admin, audit, auth, crypto, data, docs, ecop, experiments, models, reports, research, scenarios, system, validation, terrain
 from .services import observability, startup
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -86,7 +86,8 @@ def create_app() -> FastAPI:
                                                        "frame-ancestors 'self'")
         return response
 
-    for r in (auth, system, admin, scenarios, experiments, ecop, data, research, models, crypto, audit, reports, validation, docs):
+    for r in (auth, system, admin, scenarios, experiments, ecop, data, research, models, crypto, audit, reports, validation, docs,
+              terrain):
         app.include_router(r.router)
     app.include_router(experiments.ws_router)
 

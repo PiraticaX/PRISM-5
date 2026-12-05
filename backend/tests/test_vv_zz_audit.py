@@ -48,12 +48,15 @@ def test_own_audit_scope(users):
 
 @pytest.mark.vv("VV-024")
 def test_version_identifiable(client, users):
+    from app import APP_VERSION
+    from app.services.startup import EXPECTED_SCHEMA
+    assert APP_VERSION == "1.1.0" and EXPECTED_SCHEMA == "0002_terrain_revisions"
     v = client.get("/api/system/version").json()
-    assert v["version"] == "1.0.0" and v["build_id"] and v["classification"].startswith("LAB-SYNTHETIC")
+    assert v["version"] == APP_VERSION and v["build_id"] and v["classification"].startswith("LAB-SYNTHETIC")
     deps = users["visitor"].get("/api/system/deployments").json()
-    assert deps and deps[0]["application_version"] == "1.0.0" and deps[0]["schema_revision"] == "0001_initial"
+    assert deps and deps[0]["application_version"] == APP_VERSION and deps[0]["schema_revision"] == EXPECTED_SCHEMA
     exps = users["controller"].get("/api/experiments").json()
-    assert all(e["application_version"] == "1.0.0" and e["build_id"] == v["build_id"] for e in exps)
+    assert all(e["application_version"] == APP_VERSION and e["build_id"] == v["build_id"] for e in exps)
 
 
 @pytest.mark.vv("VV-024")

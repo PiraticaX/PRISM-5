@@ -695,6 +695,27 @@ class FusionEvaluation(Base):
     created_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 
+class TerrainRevision(Base):
+    """A versioned fictional terrain world spec. Built-in worlds are seeded as revision 1; engineers add presets."""
+    __tablename__ = "terrain_revisions"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: new_id("TRN"))
+    world_id: Mapped[str] = mapped_column(String(48), index=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String(128))
+    biome: Mapped[str] = mapped_column(String(32))
+    seed: Mapped[int] = mapped_column(BigInteger)
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    generator_version: Mapped[str] = mapped_column(String(16))
+    spec_hash: Mapped[str] = mapped_column(String(96))
+    world_sha384: Mapped[str] = mapped_column(String(96))
+    measured_bytes: Mapped[int] = mapped_column(BigInteger)
+    builtin: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(16), default="registered")
+    created_at: Mapped[dt.datetime] = mapped_column(TS, default=utcnow)
+    created_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    __table_args__ = (UniqueConstraint("world_id", "revision", name="uq_terrain_world_revision"),)
+
+
 class IdempotencyRecord(Base):
     __tablename__ = "idempotency_records"
     key: Mapped[str] = mapped_column(String(96), primary_key=True)

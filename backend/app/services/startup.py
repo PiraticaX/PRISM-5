@@ -20,7 +20,7 @@ from ..config import REPO_ROOT, settings
 
 _lock = threading.Lock()
 LAST: dict[str, Any] = {"status": "NOT_RUN", "checks": [], "started_at": None, "finished_at": None}
-EXPECTED_SCHEMA = "0001_initial"
+EXPECTED_SCHEMA = "0002_terrain_revisions"
 
 
 def _check(cid: str, name: str, fn: Callable[[], tuple[str, str, dict[str, Any]]]) -> dict[str, Any]:

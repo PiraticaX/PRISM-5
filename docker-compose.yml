@@ -26,7 +26,7 @@ services:
       dockerfile: deployment/docker/Dockerfile
       args:
         PRISM_BUILD_ID: ${PRISM_BUILD_ID:-compose-local}
-    image: prism-lab:1.0.0
+    image: prism-lab:1.1.0
     restart: unless-stopped
     depends_on:
       db:

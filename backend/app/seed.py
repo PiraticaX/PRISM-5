@@ -11,7 +11,7 @@ from .models import (DeploymentVersion, FaultTestCase, Permission, Role, RolePer
                      utcnow)
 from .rbac import PERMISSIONS, ROLE_PERMISSIONS, ROLES
 from .security import hash_password
-from .services import catalogue, crypto, models_registry
+from .services import catalogue, crypto, models_registry, terrain_svc
 from .services.experiments import config_hash
 from .simulation.faults import FAULT_TEST_CASES
 from .simulation.scenario_defaults import default_config, validate_config
@@ -70,15 +70,16 @@ def seed(db: Session) -> None:
                                                        "target_kind", "expected_detection")}))
     db.commit()
     catalogue.seed(db)
+    terrain_svc.seed_builtin(db)
     models_registry.bootstrap(db)
     crypto.ensure_lab_signing_key(db)
     dv = db.query(DeploymentVersion).filter_by(application_version=APP_VERSION, build_id=settings.build_id,
                                               environment=settings.environment).first()
     if dv is None:
         db.add(DeploymentVersion(application_version=APP_VERSION, build_id=settings.build_id, environment=settings.environment,
-                                 profile=settings.deployment_profile, schema_revision="0001_initial",
+                                 profile=settings.deployment_profile, schema_revision="0002_terrain_revisions",
                                  components={"backend": APP_VERSION, "simulation": "GRAM-1 1.0", "advisory_rules": "1.0.0",
-                                             "fixtures": "1.1.0"}))
+                                             "fixtures": "1.2.0"}))
     else:
         dv.last_seen_at = utcnow()
     db.commit()

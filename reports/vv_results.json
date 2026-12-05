@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T09:34:57.237553+00:00",
+  "generated_at": "2026-12-05T09:48:31.690460+00:00",
   "suite": "backend-pytest",
   "cases": {
     "VV-001": {
@@ -15,31 +15,31 @@
           "test": "tests/test_vv_access.py::test_bad_password_generic_message_and_audited",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.129
+          "duration_s": 0.145
         },
         {
           "test": "tests/test_vv_access.py::test_unauthenticated_rejected",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.009
+          "duration_s": 0.011
         },
         {
           "test": "tests/test_vv_access.py::test_lockout_after_repeated_failures",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.374
+          "duration_s": 0.386
         },
         {
           "test": "tests/test_vv_access.py::test_session_lock_unlock",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.204
+          "duration_s": 0.26
         },
         {
           "test": "tests/test_vv_access.py::test_password_policy_and_admin_created_user",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.318
+          "duration_s": 0.34
         },
         {
           "test": "tests/test_vv_access.py::test_admin_reset_code_flow",
@@ -62,13 +62,13 @@
           "test": "tests/test_vv_access.py::test_role_separation[visitor-post-/api/data/datasets-body1]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.011
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[pilot-get-/api/audit/verify-None]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.008
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[engineer-post-/api/models/versions/HEALTH-ANOMALY:1.0.0/decision-body3]",
@@ -80,31 +80,31 @@
           "test": "tests/test_vv_access.py::test_role_separation[admin-post-/api/models/versions/HEALTH-ANOMALY:1.0.0/decision-body4]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.008
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[controller-get-/api/admin/users-None]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.007
+          "duration_s": 0.01
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[reviewer-post-/api/crypto/keys-body6]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.011
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_role_separation[visitor-post-/api/reports/evidence-packages-body7]",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.014
+          "duration_s": 0.009
         },
         {
           "test": "tests/test_vv_access.py::test_denials_audited",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.018
+          "duration_s": 0.016
         }
       ]
     },
@@ -115,7 +115,7 @@
           "test": "tests/test_vv_scenarios.py::test_scenario_creation_persists",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.051
+          "duration_s": 0.055
         }
       ]
     },
@@ -126,13 +126,13 @@
           "test": "tests/test_vv_scenarios.py::test_invalid_configuration_detected_not_repaired",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.071
+          "duration_s": 0.082
         },
         {
           "test": "tests/test_vv_scenarios.py::test_demo_workspace_requires_approved_and_separation_of_duties",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.059
+          "duration_s": 0.064
         }
       ]
     },
@@ -143,7 +143,7 @@
           "test": "tests/test_vv_scenarios.py::test_initialisation_loads_approved_configuration",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.189
+          "duration_s": 0.237
         }
       ]
     },
@@ -154,7 +154,7 @@
           "test": "tests/test_vv_runtime.py::test_dual_console_same_run_identity_and_truth_isolation",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.398
+          "duration_s": 0.434
         },
         {
           "test": "tests/test_vv_runtime.py::test_ws_rejects_missing_or_bad_auth",
@@ -171,7 +171,7 @@
           "test": "tests/test_vv_runtime.py::test_lifecycle_transitions",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.893
+          "duration_s": 0.85
         },
         {
           "test": "tests/test_vv_runtime.py::test_idempotency_key",
@@ -188,13 +188,13 @@
           "test": "tests/test_vv_runtime.py::test_recording_evidence_and_replay",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.613
+          "duration_s": 0.601
         },
         {
           "test": "tests/test_vv_runtime.py::test_storage_fault_reported_not_hidden",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.494
+          "duration_s": 0.499
         }
       ]
     },
@@ -205,19 +205,19 @@
           "test": "tests/test_vv_quality.py::test_missing_data_labelled_missing",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.177
+          "duration_s": 0.176
         },
         {
           "test": "tests/test_vv_quality.py::test_missing_never_zero_filled",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.012
+          "duration_s": 0.01
         },
         {
           "test": "tests/test_vv_quality.py::test_availability_bounded_and_counts_consistent",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.477
+          "duration_s": 0.554
         }
       ]
     },
@@ -228,13 +228,13 @@
           "test": "tests/test_vv_quality.py::test_invalid_records_rejected_and_quarantined",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.16
+          "duration_s": 0.156
         },
         {
           "test": "tests/test_vv_quality.py::test_signature_calibration_duplicate_faults",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.413
+          "duration_s": 0.646
         }
       ]
     },
@@ -245,7 +245,7 @@
           "test": "tests/test_vv_quality.py::test_stale_observation_status",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.213
+          "duration_s": 0.308
         }
       ]
     },
@@ -256,13 +256,13 @@
           "test": "tests/test_sensor_data.py::test_validation_detects_and_attributes_injected_anomalies",
           "status": "PASS",
           "reason": null,
-          "duration_s": 7.321
+          "duration_s": 7.71
         },
         {
           "test": "tests/test_vv_quality.py::test_conflicting_evidence_explicit",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.58
+          "duration_s": 0.397
         }
       ]
     },
@@ -273,7 +273,7 @@
           "test": "tests/test_vv_models.py::test_evaluation_linked_to_exact_version_and_governed_activation",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.445
+          "duration_s": 0.468
         }
       ]
     },
@@ -284,7 +284,7 @@
           "test": "tests/test_vv_models.py::test_unapproved_model_activation_blocked",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.032
+          "duration_s": 0.034
         }
       ]
     },
@@ -295,13 +295,13 @@
           "test": "tests/test_vv_research.py::test_qio_comparison_comparable",
           "status": "PASS",
           "reason": null,
-          "duration_s": 6.193
+          "duration_s": 6.203
         },
         {
           "test": "tests/test_vv_research.py::test_qio_input_validation",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.03
+          "duration_s": 0.034
         }
       ]
     },
@@ -312,13 +312,13 @@
           "test": "tests/test_vv_crypto.py::test_crypto_suite_all_pass",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.084
+          "duration_s": 0.082
         },
         {
           "test": "tests/test_vv_crypto.py::test_sign_verify_roundtrip",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.035
+          "duration_s": 0.047
         }
       ]
     },
@@ -329,19 +329,19 @@
           "test": "tests/test_vv_crypto.py::test_crypto_suite_all_pass",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.084
+          "duration_s": 0.082
         },
         {
           "test": "tests/test_vv_crypto.py::test_modified_message_and_revoked_key_rejected",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.076
+          "duration_s": 0.084
         },
         {
           "test": "tests/test_vv_crypto.py::test_evidence_package_manifest_and_tamper_detection",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.514
+          "duration_s": 0.538
         }
       ]
     },
@@ -358,19 +358,19 @@
           "test": "tests/test_vv_zz_audit.py::test_audit_append_only_enforced_by_database",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.02
+          "duration_s": 0.019
         },
         {
           "test": "tests/test_vv_zz_audit.py::test_audit_scrubs_secrets",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.004
+          "duration_s": 0.005
         },
         {
           "test": "tests/test_vv_zz_audit.py::test_own_audit_scope",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.107
+          "duration_s": 0.096
         }
       ]
     },
@@ -381,7 +381,7 @@
           "test": "tests/test_vv_runtime.py::test_recording_evidence_and_replay",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.613
+          "duration_s": 0.601
         }
       ]
     },
@@ -392,7 +392,7 @@
           "test": "tests/test_vv_backup.py::test_backup_and_restore",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.571
+          "duration_s": 0.548
         }
       ]
     },
@@ -403,7 +403,7 @@
           "test": "tests/test_vv_offline.py::test_core_features_without_internet",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.675
+          "duration_s": 0.644
         }
       ]
     },
@@ -414,13 +414,13 @@
           "test": "tests/test_vv_quality.py::test_service_interruption_reported",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.543
+          "duration_s": 0.482
         },
         {
           "test": "tests/test_vv_quality.py::test_crypto_service_interruption",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.225
+          "duration_s": 0.17
         }
       ]
     },
@@ -431,7 +431,7 @@
           "test": "tests/test_vv_crypto.py::test_evidence_package_manifest_and_tamper_detection",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.514
+          "duration_s": 0.538
         }
       ]
     },
@@ -442,7 +442,7 @@
           "test": "tests/test_vv_zz_audit.py::test_version_identifiable",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.03
+          "duration_s": 0.032
         },
         {
           "test": "tests/test_vv_zz_audit.py::test_startup_preflight_real_checks",
@@ -459,13 +459,179 @@
           "test": "tests/test_tr_scope_guardrails.py::test_no_prohibited_operational_concepts",
           "status": "PASS",
           "reason": null,
-          "duration_s": 0.244
+          "duration_s": 0.252
         },
         {
           "test": "tests/test_tr_scope_guardrails.py::test_scanner_flags_a_prohibited_line",
           "status": "PASS",
           "reason": null,
           "duration_s": 0.0
+        }
+      ]
+    },
+    "TR-01": {
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "tests/test_tr_world.py::test_terrain_regenerates_identically_from_spec[FT-HIGHLANDS-02]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 5.106
+        },
+        {
+          "test": "tests/test_tr_world.py::test_terrain_regenerates_identically_from_spec[FT-COASTAL-PLATEAU-01]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 4.876
+        },
+        {
+          "test": "tests/test_tr_world.py::test_terrain_regenerates_identically_from_spec[FT-RIVERINE-01]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 1.91
+        },
+        {
+          "test": "tests/test_tr_world.py::test_terrain_revision_registry_and_permissions",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 4.933
+        }
+      ]
+    },
+    "TR-02": {
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "tests/test_tr_world.py::test_biomes_have_their_landforms_and_ground_objects",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.001
+        },
+        {
+          "test": "tests/test_tr_world.py::test_safe_clearance_envelope_covers_terrain_and_obstacles",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.0
+        }
+      ]
+    },
+    "TR-03": {
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "tests/test_tr_world.py::test_tile_manifests_hash_and_size_accounting",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.139
+        }
+      ]
+    },
+    "TR-04": {
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "tests/test_tr_world.py::test_lod_grids_and_tree_budgets",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.075
+        }
+      ]
+    },
+    "TR-05": {
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "tests/test_tr_world.py::test_weather_is_deterministic_bounded_and_terrain_coupled",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.005
+        }
+      ]
+    },
+    "TR-06": {
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "tests/test_tr_world.py::test_weather_forecast_product_and_declared_impacts",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.002
+        }
+      ]
+    },
+    "TR-08": {
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "tests/test_tr_world.py::test_new_families_registered",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.009
+        }
+      ]
+    },
+    "TR-09": {
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "tests/test_tr_world.py::test_new_family_dataset_contract[TERRAIN-ELEVATION]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.846
+        },
+        {
+          "test": "tests/test_tr_world.py::test_new_family_dataset_contract[TERRAIN-OBJECTS]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.097
+        },
+        {
+          "test": "tests/test_tr_world.py::test_new_family_dataset_contract[ATMOS-WEATHER]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.221
+        },
+        {
+          "test": "tests/test_tr_world.py::test_new_family_dataset_contract[SIM-TRAFFIC-NEUTRAL]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.132
+        },
+        {
+          "test": "tests/test_tr_world.py::test_new_family_dataset_contract[SENSOR-RADAR-ABSTRACT]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.205
+        },
+        {
+          "test": "tests/test_tr_world.py::test_new_family_dataset_contract[SENSOR-EOIR-ABSTRACT]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.136
+        },
+        {
+          "test": "tests/test_tr_world.py::test_new_family_dataset_contract[SENSOR-GNSS-INS]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.182
+        },
+        {
+          "test": "tests/test_tr_world.py::test_new_family_dataset_contract[SENSOR-RF-ABSTRACT]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.104
+        },
+        {
+          "test": "tests/test_tr_world.py::test_new_family_dataset_contract[AIRCRAFT-HEALTH-EXTENDED]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 0.219
+        },
+        {
+          "test": "tests/test_tr_world.py::test_new_family_dataset_contract[DECISION-RECEIPTS]",
+          "status": "PASS",
+          "reason": null,
+          "duration_s": 1.633
         }
       ]
     }

@@ -185,7 +185,7 @@ def statistics(db: Session, ds_id: str, include_reference: bool) -> dict[str, An
     recs = parsed["records"]
     vals = np.array([r["value"] for r in recs if isinstance(r.get("value"), (int, float)) and r.get("value") is not None], dtype=float)
     vals = vals[np.isfinite(vals)]
-    n_exp = int(round(d.duration_s * fx.FAMILIES[d.fixture_family]["rate_hz"]))
+    n_exp = int((d.manifest or {}).get("expected_records") or round(d.duration_s * fx.FAMILIES[d.fixture_family]["rate_hz"]))
     idx = sorted(r["sample_index"] for r in recs)
     gaps = n_exp - len(set(idx)) - len(parsed["rejected"])
     stats: dict[str, Any] = {"dataset_id": ds_id, "data_label": "SYNTHETIC", "records_expected": n_exp, "records_decoded": len(recs),

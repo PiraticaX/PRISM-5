@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # PRISM-LAB single application image: FastAPI backend serving the built React frontend.
-# Build from the repository root:  docker build -f deployment/docker/Dockerfile -t prism-lab:1.0.0 .
+# Build from the repository root:  docker build -f deployment/docker/Dockerfile -t prism-lab:1.1.0 .
 
 # ---- stage 1: frontend build -------------------------------------------------------------
 FROM node:22-bookworm-slim AS frontend
